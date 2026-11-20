@@ -62,14 +62,20 @@ export function ConfirmDialog({
       onClick={(e) => {
         if (e.target === ref.current && !busy) onClose();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg border border-[#e4e2df] bg-white p-0 text-[#111] shadow-xl backdrop:bg-black/40"
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg border border-[var(--ui-border,#e4e2df)] bg-[var(--ui-surface,#fff)] p-0 text-[var(--ui-text,#111)] shadow-xl backdrop:bg-black/40"
     >
       {open && (
-        <div className="p-5 sm:p-6">
+        <form
+          className="p-5 sm:p-6"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!busy && !confirmDisabled) onConfirm();
+          }}
+        >
           <h2 id={titleId} className="mb-2 text-lg font-bold">
             {title}
           </h2>
-          <div id={bodyId} className="text-sm leading-relaxed text-[#2b2b2b]">
+          <div id={bodyId} className="text-sm leading-relaxed text-[var(--ui-text-2,#2b2b2b)]">
             {children}
           </div>
           {error && (
@@ -81,11 +87,11 @@ export function ConfirmDialog({
             <Button variant="secondary" onClick={onClose} disabled={busy} autoFocus>
               {cancelLabel}
             </Button>
-            <Button variant={tone} onClick={onConfirm} disabled={busy || confirmDisabled}>
+            <Button type="submit" variant={tone} disabled={busy || confirmDisabled}>
               {busy ? "Procesando…" : confirmLabel}
             </Button>
           </div>
-        </div>
+        </form>
       )}
     </dialog>
   );

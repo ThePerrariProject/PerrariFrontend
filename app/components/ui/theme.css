@@ -1,0 +1,94 @@
+/*
+ * Tema claro/oscuro del sistema de diseño.
+ *
+ * Los componentes de app/components usan estas variables con el valor claro como respaldo
+ * (por ejemplo: bg-[var(--ui-surface,#fff)]). Donde NO exista la clase .ui-theme, todo se ve igual
+ * que antes. Los módulos que quieran modo oscuro envuelven sus pantallas con AppShell themed.
+ */
+.ui-theme {
+  --ui-bg: #f5f3f0;
+  --ui-surface: #ffffff;
+  --ui-field: #fafafa;
+  --ui-hover: #f5f3f0;
+  --ui-border: #e4e2df;
+  --ui-border-strong: #d9d9d9;
+  --ui-row-line: #eeeceb;
+  --ui-text: #111111;
+  --ui-text-2: #2b2b2b;
+  --ui-muted: #6f6f6f;
+  --ui-accent: #922f2f;
+  --ui-primary: #922f2f;
+  --ui-primary-hover: #7a2525;
+  --ui-error: #b42318;
+  --ui-chip: #ececec;
+  --ui-chip-hover: #dedede;
+  --ui-chip-text: #4a4a4a;
+  --ui-error-bg: #fdeceb;
+  --ui-error-border: #b42318;
+  --ui-error-text: #7a1b12;
+  --ui-warning-bg: #fdf3dc;
+  --ui-warning-border: #b7791f;
+  --ui-warning-text: #6b4a00;
+  --ui-info-bg: #e8f1fb;
+  --ui-info-border: #2b6cb0;
+  --ui-info-text: #1d4e89;
+  --ui-success-bg: #e8f4ec;
+  --ui-success-border: #2e7d4f;
+  --ui-success-text: #1f5a37;
+  --ui-success-chip: #e3f2e8;
+  --ui-success-chip-text: #1b5a34;
+  --ui-warning-chip: #fdf0d0;
+  --ui-warning-chip-text: #6b4a00;
+  --ui-info-chip: #dfeafa;
+  --ui-info-chip-text: #1d4e89;
+  --ui-danger-chip: #fbe0dd;
+  --ui-danger-chip-text: #7a1b12;
+  --ui-bar: #922f2f;
+  --ui-bar-track: #e4e2df;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  .ui-theme {
+    --ui-bg: #16151a;
+    --ui-surface: #222126;
+    --ui-field: #1a191e;
+    --ui-hover: #2d2b32;
+    --ui-border: #3a3841;
+    --ui-border-strong: #4d4b56;
+    --ui-row-line: #2f2d35;
+    --ui-text: #f2f0f5;
+    --ui-text-2: #d3d0da;
+    --ui-muted: #a8a4b1;
+    --ui-accent: #e8938f;
+    --ui-primary: #b23c3c;
+    --ui-primary-hover: #c44a4a;
+    --ui-error: #ff9087;
+    --ui-chip: #36343d;
+    --ui-chip-hover: #43414b;
+    --ui-chip-text: #d8d5de;
+    --ui-error-bg: #3b1d1b;
+    --ui-error-border: #f0766c;
+    --ui-error-text: #ffcbc5;
+    --ui-warning-bg: #352a10;
+    --ui-warning-border: #d9a23a;
+    --ui-warning-text: #f6dca4;
+    --ui-info-bg: #16293f;
+    --ui-info-border: #5c9ce2;
+    --ui-info-text: #c0dbf8;
+    --ui-success-bg: #15311f;
+    --ui-success-border: #4fb97e;
+    --ui-success-text: #c1e9d1;
+    --ui-success-chip: #18392a;
+    --ui-success-chip-text: #a4e2bf;
+    --ui-warning-chip: #3e3213;
+    --ui-warning-chip-text: #f3d68e;
+    --ui-info-chip: #1a3350;
+    --ui-info-chip-text: #b6d6f8;
+    --ui-danger-chip: #46201e;
+    --ui-danger-chip-text: #ffc3bd;
+    --ui-bar: #e8938f;
+    --ui-bar-track: #3a3841;
+    color-scheme: dark;
+  }
+}

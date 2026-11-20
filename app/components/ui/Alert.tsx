@@ -2,11 +2,15 @@ import type { ReactNode } from "react";
 
 type Tone = "error" | "warning" | "info" | "success";
 
+// Los colores salen de variables del tema (theme.css). Los valores de respaldo son los del modo claro.
 const styles: Record<Tone, string> = {
-  error: "border-[#b42318] bg-[#fdeceb] text-[#7a1b12]",
-  warning: "border-[#b7791f] bg-[#fdf3dc] text-[#6b4a00]",
-  info: "border-[#2b6cb0] bg-[#e8f1fb] text-[#1d4e89]",
-  success: "border-[#2e7d4f] bg-[#e8f4ec] text-[#1f5a37]",
+  error:
+    "border-[var(--ui-error-border,#b42318)] bg-[var(--ui-error-bg,#fdeceb)] text-[var(--ui-error-text,#7a1b12)]",
+  warning:
+    "border-[var(--ui-warning-border,#b7791f)] bg-[var(--ui-warning-bg,#fdf3dc)] text-[var(--ui-warning-text,#6b4a00)]",
+  info: "border-[var(--ui-info-border,#2b6cb0)] bg-[var(--ui-info-bg,#e8f1fb)] text-[var(--ui-info-text,#1d4e89)]",
+  success:
+    "border-[var(--ui-success-border,#2e7d4f)] bg-[var(--ui-success-bg,#e8f4ec)] text-[var(--ui-success-text,#1f5a37)]",
 };
 
 // Cada alerta incluye la palabra de su tipo, para no depender solo del color.
