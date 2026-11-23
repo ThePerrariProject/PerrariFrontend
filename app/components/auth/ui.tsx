@@ -1,9 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-// Piezas visuales (solo estructura y estilos, sin lógica).
-// Colores del diseño: fondo #f5f3f0, guinda #922f2f.
-
 export function AuthCard({
   title,
   children,
@@ -41,8 +38,15 @@ export function FieldLabel({ children }: { children: ReactNode }) {
   );
 }
 
-/** Seis casillas de un dígito (solo visual). */
-export function OtpBoxes() {
+export function OtpBoxes({
+  value = "",
+  onChange,
+  disabled = false,
+}: {
+  value?: string;
+  onChange?: (value: string) => void;
+  disabled?: boolean;
+}) {
   return (
     <div className="flex justify-between gap-2">
       {[1, 2, 3, 4, 5, 6].map((n) => (
@@ -51,6 +55,12 @@ export function OtpBoxes() {
           type="text"
           inputMode="numeric"
           maxLength={1}
+          value={value[n - 1] ?? ""}
+          disabled={disabled}
+          onChange={(event) => {
+            const digit = event.target.value.replace(/\D/g, "").slice(-1);
+            onChange?.(`${value.slice(0, n - 1)}${digit}${value.slice(n)}`.slice(0, 6));
+          }}
           aria-label={`Dígito ${n}`}
           className="h-11 w-full min-w-0 rounded-[2px] border border-[#d9d9d9] bg-[#fafafa] text-center text-lg font-semibold text-[#111] outline-none focus:border-[#922f2f] focus:bg-white focus:ring-2 focus:ring-[#922f2f]/15"
         />
