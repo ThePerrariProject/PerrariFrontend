@@ -37,7 +37,7 @@ export default function TopBar() {
           <button type="button" aria-label="Notificaciones" className={iconButton}>
             <BellIcon />
           </button>
-          <Link href="/mi-cuenta/contrasena" aria-label="Mi cuenta" className={iconButton}>
+          <Link href="/mi-cuenta" aria-label="Mi cuenta" className={iconButton}>
             <UserIcon />
           </Link>
           <button
