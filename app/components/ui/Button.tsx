@@ -5,14 +5,14 @@ type Variant = "primary" | "secondary" | "danger";
 
 const base =
   "inline-flex h-9 items-center justify-center gap-1.5 rounded-md px-3.5 text-xs font-bold uppercase tracking-[0.04em] transition-colors " +
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#922f2f] " +
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ui-accent,#922f2f)] " +
   "disabled:cursor-not-allowed disabled:opacity-55 aria-disabled:cursor-not-allowed aria-disabled:opacity-55";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-[#922f2f] text-white hover:bg-[#7a2525] aria-disabled:hover:bg-[#922f2f]",
+  primary: "bg-[var(--ui-primary,#922f2f)] text-white hover:bg-[var(--ui-primary-hover,#7a2525)] aria-disabled:hover:bg-[var(--ui-primary,#922f2f)]",
   danger: "bg-[#b42318] text-white hover:bg-[#912018] aria-disabled:hover:bg-[#b42318]",
   secondary:
-    "border border-[#d9d9d9] bg-white text-[#111] hover:bg-[#f5f3f0] aria-disabled:hover:bg-white",
+    "border border-[var(--ui-border-strong,#d9d9d9)] bg-[var(--ui-surface,#fff)] text-[var(--ui-text,#111)] hover:bg-[var(--ui-hover,#f5f3f0)] aria-disabled:hover:bg-[var(--ui-surface,#fff)]",
 };
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
