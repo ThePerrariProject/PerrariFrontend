@@ -1,5 +1,10 @@
+"use client";
+
+import { useRouter } from "next/navigation";
 
 export default function Home() {
+  const router = useRouter();
+
   return (
     <main className="bg-white text-black min-h-screen flex items-center justify-center ">
       <div className="w-full max-w-md ">
@@ -27,6 +32,13 @@ export default function Home() {
             </button>
           </form>
         </div>
+                    {/* <button
+              type="button"
+              onClick={() => router.push("/menu_modulos")}
+              className="bg-red-500 text-white rounded-sm p-2 hover:bg-red-900 transition-colors duration-300 w-full"
+            >
+              Ingresar
+            </button> */}
       </div>
 
     </main>
