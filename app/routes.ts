@@ -40,6 +40,14 @@ export type AuthResponse = {
   refreshToken?: string;
 };
 
+export type AuthUser = {
+  id: string;
+  username: string;
+  email: string;
+  roles: string[];
+  twoFactorEnabled: boolean;
+};
+
 export type TwoFactorSetupResponse = {
   qrCodeBase64?: string;
   qrCode?: string;
@@ -59,6 +67,11 @@ export async function login(email: string, password: string) {
     email,
     password,
   });
+  return response.data;
+}
+
+export async function getMe() {
+  const response = await api.get<AuthUser>("/api/auth/me");
   return response.data;
 }
 
