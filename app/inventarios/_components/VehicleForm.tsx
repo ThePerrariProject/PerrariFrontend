@@ -15,16 +15,17 @@ import { ROUTES } from "../_lib/routes";
 import type { Vehicle } from "../_lib/types";
 import { useAction } from "../_lib/use-action";
 import { useAsyncData } from "../_lib/use-async-data";
-import { validatePrice, validateText, validateVin, validateYear } from "../_lib/validation";
+import { validateOptionalText, validatePrice, validateText, validateVin, validateYear } from "../_lib/validation";
 
 /** Orden de los campos, para enviar el foco al primero con error. */
-const FIELD_ORDER = ["vin", "brand", "model", "year", "color", "price", "branchId"] as const;
+const FIELD_ORDER = ["vin", "brand", "model", "year", "color", "purchasePrice", "price", "branchId"] as const;
 const FIELD_IDS: Record<(typeof FIELD_ORDER)[number], string> = {
   vin: "vehiculo-vin",
   brand: "vehiculo-marca",
   model: "vehiculo-modelo",
   year: "vehiculo-anio",
   color: "vehiculo-color",
+  purchasePrice: "vehiculo-precio-compra",
   price: "vehiculo-precio",
   branchId: "vehiculo-sucursal",
 };
@@ -52,6 +53,7 @@ export default function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
   const [model, setModel] = useState(vehicle?.model ?? "");
   const [year, setYear] = useState(vehicle ? String(vehicle.year) : "");
   const [color, setColor] = useState(vehicle?.color ?? "");
+  const [purchasePrice, setPurchasePrice] = useState("");
   const [price, setPrice] = useState("");
   const [branchId, setBranchId] = useState("");
   const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
@@ -74,10 +76,12 @@ export default function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
     if (modelError) found.model = modelError;
     const parsedYear = validateYear(year);
     if (parsedYear.error) found.year = parsedYear.error;
-    const colorError = validateText(color, "el color", 30);
+    const colorError = validateOptionalText(color, 50);
     if (colorError) found.color = colorError;
     const parsedPrice = editing ? { value: vehicle.price } : validatePrice(price);
     if (parsedPrice.error) found.price = parsedPrice.error;
+    const parsedPurchase = editing ? { value: vehicle.purchasePrice ?? vehicle.price } : validatePrice(purchasePrice);
+    if (parsedPurchase.error) found.purchasePrice = parsedPurchase.error;
     if (!editing && !branchId) found.branchId = "Seleccione la sucursal.";
 
     setClientErrors(found);
@@ -86,16 +90,26 @@ export default function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
       document.getElementById(FIELD_IDS[firstInvalid])?.focus();
       return;
     }
-    if (parsedYear.value === undefined || parsedPrice.value === undefined) return;
+    if (parsedYear.value === undefined || parsedPrice.value === undefined || parsedPurchase.value === undefined) return;
     const yearValue = parsedYear.value;
     const priceValue = parsedPrice.value;
+    const purchaseValue = parsedPurchase.value;
 
     let savedId = vehicle?.id ?? "";
     const ok = await action.run(async () => {
       if (editing) {
         await actualizarVehiculo(vehicle.id, { brand, model, year: yearValue, color });
       } else {
-        const created = await crearVehiculo({ vin: vin.trim(), brand, model, year: yearValue, color, price: priceValue, branchId });
+        const created = await crearVehiculo({
+          vin: vin.trim(),
+          brand,
+          model,
+          year: yearValue,
+          color,
+          purchasePrice: purchaseValue,
+          price: priceValue,
+          branchId,
+        });
         savedId = created.id;
       }
     });
@@ -115,7 +129,7 @@ export default function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
             <ReadOnlyRow label="VIN" note="El VIN no se puede modificar.">
               <span className="font-mono">{vehicle.vin}</span>
             </ReadOnlyRow>
-            <ReadOnlyRow label="Precio" note="El precio se cambia con la acción «Cambiar precio» del detalle.">
+            <ReadOnlyRow label="Precio de venta" note="El precio se cambia con la acción «Cambiar precio» del detalle.">
               {formatMoney(vehicle.price)}
             </ReadOnlyRow>
             <ReadOnlyRow label="Sucursal" note="La sucursal se cambia con la acción «Transferir».">
@@ -147,17 +161,27 @@ export default function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
             value={year}
             onChange={(e) => setYear(e.target.value)}
             error={errors.year}
-            hint="Desde 1980 hasta el año siguiente al actual."
+            hint="Desde 1950 hasta el año siguiente al actual."
             autoComplete="off"
           />
-          <TextField id={FIELD_IDS.color} label="Color" value={color} onChange={(e) => setColor(e.target.value)} error={errors.color} autoComplete="off" />
+          <TextField id={FIELD_IDS.color} label="Color (opcional)" value={color} onChange={(e) => setColor(e.target.value)} error={errors.color} autoComplete="off" />
         </div>
 
         {!editing && (
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField
+              id={FIELD_IDS.purchasePrice}
+              label="Precio de compra"
+              inputMode="decimal"
+              value={purchasePrice}
+              onChange={(e) => setPurchasePrice(e.target.value)}
+              error={errors.purchasePrice}
+              hint="En pesos, con punto decimal y hasta dos decimales."
+              autoComplete="off"
+            />
+            <TextField
               id={FIELD_IDS.price}
-              label="Precio"
+              label="Precio de venta"
               inputMode="decimal"
               value={price}
               onChange={(e) => setPrice(e.target.value)}

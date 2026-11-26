@@ -1,5 +1,5 @@
-// Tipos del módulo de Inventarios. Son un CONTRATO PROVISIONAL: cuando el backend defina la API,
-// se ajustan los nombres de campos aquí y en inventory-service.ts (las pantallas no cambian).
+// Tipos del módulo de Inventarios (los que usan las pantallas). La conversión desde y hacia los
+// campos de la API (salePrice, IN_MAINTENANCE, lockedUntil…) vive en api-mappers.ts.
 
 /** Estatus que se guarda en la unidad. */
 export type VehicleStatus = "AVAILABLE" | "MAINTENANCE" | "SOLD" | "DECOMMISSIONED";
@@ -18,6 +18,7 @@ export interface VehicleLock {
 export interface Branch {
   id: string;
   name: string;
+  /** La API todavía no tiene ciudad: llega vacía (""). */
   city: string;
   address: string;
   isActive: boolean;
@@ -37,8 +38,14 @@ export interface Vehicle {
   brand: string;
   model: string;
   year: number;
+  /** Es opcional en la API: llega vacío ("") cuando no tiene color. */
   color: string;
+  /** Precio de venta (salePrice en la API). */
   price: number;
+  /** Solo viene en el detalle. */
+  purchasePrice?: number;
+  /** Solo viene en el detalle. */
+  rentDailyRate?: number | null;
   branchId: string;
   branchName: string;
   status: VehicleStatus;
@@ -49,6 +56,8 @@ export interface Vehicle {
 
 export interface Movement {
   id: string;
+  /** ENTRY = alta del vehículo en una sucursal (sin origen); TRANSFER = traslado. */
+  movementType: "ENTRY" | "TRANSFER";
   date: string;
   fromBranchId: string;
   fromBranchName: string;
@@ -108,7 +117,11 @@ export interface CreateVehicleInput {
   brand: string;
   model: string;
   year: number;
+  /** Opcional: puede ir vacío. */
   color: string;
+  /** Precio de compra (obligatorio en la API). */
+  purchasePrice: number;
+  /** Precio de venta. */
   price: number;
   branchId: string;
 }
@@ -123,7 +136,8 @@ export interface UpdateVehicleInput {
 
 export interface ChangePriceInput {
   price: number;
-  reason: string;
+  /** La API todavía no guarda el motivo (ver features.ts). */
+  reason?: string;
 }
 
 export interface ChangeStatusInput {
@@ -132,12 +146,14 @@ export interface ChangeStatusInput {
 
 export interface TransferInput {
   toBranchId: string;
-  reason: string;
+  /** La API todavía no guarda el motivo (ver features.ts). */
+  reason?: string;
 }
 
 export interface BranchInput {
   name: string;
-  city: string;
+  /** La API todavía no tiene ciudad (ver features.ts). */
+  city?: string;
   address: string;
 }
 

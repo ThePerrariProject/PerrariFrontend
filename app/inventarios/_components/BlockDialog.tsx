@@ -2,7 +2,7 @@
 
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { bloquearVehiculo } from "../_lib/inventory-service";
-import { LOCK_MINUTES } from "../_lib/status-rules";
+import { formatTime } from "../_lib/format";
 import type { Vehicle } from "../_lib/types";
 import { useAction } from "../_lib/use-action";
 
@@ -11,9 +11,11 @@ interface Props {
   vehicle: Vehicle | null;
   onClose: () => void;
   onDone: (message: string) => void;
+  /** Se llama si el servidor responde un conflicto: la pantalla recarga el vehículo. */
+  onConflict?: () => void;
 }
 
-export default function BlockDialog({ vehicle, onClose, onDone }: Props) {
+export default function BlockDialog({ vehicle, onClose, onDone, onConflict }: Props) {
   const action = useAction();
 
   const close = () => {
@@ -24,12 +26,14 @@ export default function BlockDialog({ vehicle, onClose, onDone }: Props) {
 
   const confirm = async () => {
     if (!vehicle) return;
+    let until = "";
     const ok = await action.run(async () => {
-      await bloquearVehiculo(vehicle.id);
-    });
+      const locked = await bloquearVehiculo(vehicle.id);
+      until = locked.lock ? ` hasta las ${formatTime(locked.lock.expiresAt)}` : "";
+    }, { onConflict });
     if (ok) {
       action.reset();
-      onDone(`La unidad quedó bloqueada durante ${LOCK_MINUTES} minutos.`);
+      onDone(`La unidad quedó bloqueada${until}.`);
     }
   };
 
@@ -45,9 +49,9 @@ export default function BlockDialog({ vehicle, onClose, onDone }: Props) {
     >
       {vehicle && (
         <p>
-          La unidad <strong>{vehicle.brand} {vehicle.model} {vehicle.year}</strong> quedará bloqueada a su nombre durante{" "}
-          {LOCK_MINUTES} minutos. Mientras tanto, nadie más podrá bloquearla ni transferirla. Al vencer el tiempo, vuelve a
-          estar disponible.
+          La unidad <strong>{vehicle.brand} {vehicle.model} {vehicle.year}</strong> quedará bloqueada a su nombre por un
+          tiempo limitado. Mientras tanto, nadie más podrá bloquearla ni transferirla. Al vencer el tiempo, vuelve a estar
+          disponible.
         </p>
       )}
     </ConfirmDialog>

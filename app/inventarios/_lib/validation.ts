@@ -1,6 +1,6 @@
 // Validaciones de los formularios. El servicio simulado las repite, igual que lo hará el backend.
 
-export const MIN_YEAR = 1980;
+export const MIN_YEAR = 1950;
 export const VIN_LENGTH = 17;
 
 /** Año máximo permitido: el año siguiente al actual. Llámalo al validar, no durante el render. */
@@ -23,6 +23,11 @@ export function validateText(raw: string, noun: string, max: number): string | u
   return undefined;
 }
 
+/** Texto opcional: puede ir vacío, pero no pasar del máximo. */
+export function validateOptionalText(raw: string, max: number): string | undefined {
+  return raw.trim().length > max ? `Máximo ${max} caracteres.` : undefined;
+}
+
 export function validateYear(raw: string): { value?: number; error?: string } {
   const text = raw.trim();
   if (!text) return { error: "Ingrese el año." };
@@ -41,7 +46,7 @@ export function validatePrice(raw: string): { value?: number; error?: string } {
   if (!/^\d+(\.\d{1,2})?$/.test(text)) return { error: "El precio admite como máximo dos decimales." };
   const value = Number(text);
   if (!(value > 0)) return { error: "El precio debe ser mayor que cero." };
-  if (value > 99_999_999.99) return { error: "El precio es demasiado alto." };
+  if (value >= 10_000_000_000) return { error: "El precio admite hasta 10 enteros y 2 decimales." };
   return { value };
 }
 
