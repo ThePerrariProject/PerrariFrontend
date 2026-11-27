@@ -12,10 +12,12 @@ import { Pagination } from "../../components/ui/Pagination";
 import { SinPermiso } from "../../components/ui/SinPermiso";
 import { labelClass, linkAction, lineBorder, mainText, mutedText, rowLine, searchControl, softText, tableHead } from "../_lib/classes";
 import { isDisplayStatus, STATUS_LABELS, STATUS_ORDER } from "../_lib/dictionaries";
+import { FEATURES } from "../_lib/features";
 import { displayStatus, formatMoney } from "../_lib/format";
 import { listarVehiculos, obtenerOpcionesFiltro } from "../_lib/inventory-service";
 import { usePermissions } from "../_lib/permissions";
 import { ROUTES } from "../_lib/routes";
+import { canTransferStatus } from "../_lib/status-rules";
 import { errorTitle, isForbidden, type DisplayStatus, type Vehicle } from "../_lib/types";
 import { useAsyncData } from "../_lib/use-async-data";
 import { useNow } from "../_lib/use-now";
@@ -47,14 +49,14 @@ function RowActions({
         Ver detalle<span className="sr-only"> de {name}</span>
       </Link>
       {canEdit && vehicle.status !== "SOLD" && (
-        <>
-          <Link href={ROUTES.editVehicle(vehicle.id)} className={linkAction}>
-            Editar<span className="sr-only"> {name}</span>
-          </Link>
-          <button type="button" onClick={() => onTransfer(vehicle)} className={linkAction}>
-            Transferir<span className="sr-only"> {name}</span>
-          </button>
-        </>
+        <Link href={ROUTES.editVehicle(vehicle.id)} className={linkAction}>
+          Editar<span className="sr-only"> {name}</span>
+        </Link>
+      )}
+      {canEdit && canTransferStatus(vehicle.status) && (
+        <button type="button" onClick={() => onTransfer(vehicle)} className={linkAction}>
+          Transferir<span className="sr-only"> {name}</span>
+        </button>
       )}
     </div>
   );
@@ -98,7 +100,7 @@ function VehiclesTable({
                 <td className={`py-3 pr-3 font-semibold ${mainText}`}>{v.brand}</td>
                 <td className="py-3 pr-3">{v.model}</td>
                 <td className="py-3 pr-3 tabular-nums">{v.year}</td>
-                <td className="py-3 pr-3">{v.color}</td>
+                <td className="py-3 pr-3">{v.color || "—"}</td>
                 <td className="whitespace-nowrap py-3 pr-3 text-right tabular-nums">{formatMoney(v.price)}</td>
                 <td className="py-3 pr-3">{v.branchName}</td>
                 <td className="py-3 pr-3"><StatusBadge status={displayStatus(v, now)} /></td>
@@ -122,7 +124,7 @@ function VehiclesTable({
             </div>
             <p className="mb-2 break-all font-mono text-xs">{v.vin}</p>
             <p className={`mb-1 text-sm ${softText}`}>
-              {v.color} · {formatMoney(v.price)}
+              {v.color || "Sin color"} · {formatMoney(v.price)}
             </p>
             <p className={`mb-2 text-sm ${softText}`}>{v.branchName}</p>
             <div className="mb-3"><LockInfo lock={v.lock} /></div>
@@ -289,13 +291,14 @@ function VehiclesView({ initial }: { initial: Initial }) {
               }}
             >
               <option value="ALL">Todos los estatus</option>
-              {STATUS_ORDER.map((s) => (
+              {STATUS_ORDER.filter((s) => s !== "BLOCKED" || FEATURES.blockedFilter).map((s) => (
                 <option key={s} value={s}>
                   {STATUS_LABELS[s]}
                 </option>
               ))}
             </SelectField>
             </div>
+            {FEATURES.yearFilter && (
             <div className="col-span-2 sm:col-span-1">
             <SelectField
               id="filtro-anio"
@@ -314,6 +317,9 @@ function VehiclesView({ initial }: { initial: Initial }) {
               ))}
             </SelectField>
             </div>
+            )}
+            {FEATURES.priceFilter && (
+              <>
             <TextField
               id="filtro-precio-min"
               label="Precio mínimo"
@@ -333,6 +339,8 @@ function VehiclesView({ initial }: { initial: Initial }) {
               value={maxInput}
               onChange={(e) => setMaxInput(e.target.value)}
             />
+              </>
+            )}
             {filtersActive && (
               <div className="col-span-2 lg:col-span-1">
                 <Button onClick={clearFilters}>Limpiar filtros</Button>
@@ -387,6 +395,7 @@ function VehiclesView({ initial }: { initial: Initial }) {
         vehicle={transferTarget}
         branches={options.data?.branches}
         onClose={() => setTransferTarget(null)}
+        onConflict={vehicles.reload}
         onDone={(message) => {
           setTransferTarget(null);
           setNotice(message);
@@ -403,7 +412,7 @@ export default function VehiclesList() {
   const statusParam = params.get("status");
   const initial: Initial = {
     branchId: params.get("branch") ?? "ALL",
-    status: isDisplayStatus(statusParam) ? statusParam : "ALL",
+    status: isDisplayStatus(statusParam) && (statusParam !== "BLOCKED" || FEATURES.blockedFilter) ? statusParam : "ALL",
   };
   return <VehiclesView key={params.toString()} initial={initial} />;
 }
