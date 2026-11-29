@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { Suspense, useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import ClientesLayout from "../_components/ClientesLayout";
 import { obtenerCliente } from "../_services/clientesService";
 
-export default function DetalleClientePage() {
+function DetalleClienteContenido() {
   const { id } = useParams();
   const router = useRouter();
 
@@ -191,5 +191,19 @@ export default function DetalleClientePage() {
         </div>
       )}
     </ClientesLayout>
+  );
+}
+
+export default function DetalleClientePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center text-sm text-gray-600">
+          Cargando expediente del cliente...
+        </div>
+      }
+    >
+      <DetalleClienteContenido />
+    </Suspense>
   );
 }

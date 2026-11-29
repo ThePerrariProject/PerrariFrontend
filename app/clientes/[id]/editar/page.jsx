@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { Suspense, useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import ClientesLayout from "../../_components/ClientesLayout";
 import ClienteForm from "../../_components/ClienteForm";
 import { obtenerCliente, actualizarCliente } from "../../_services/clientesService";
 
-export default function EditarClientePage() {
+function EditarClienteContenido() {
   const { id } = useParams();
   const router = useRouter();
 
@@ -91,5 +91,19 @@ export default function EditarClientePage() {
         />
       )}
     </ClientesLayout>
+  );
+}
+
+export default function EditarClientePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center text-sm text-gray-600">
+          Cargando editor de cliente...
+        </div>
+      }
+    >
+      <EditarClienteContenido />
+    </Suspense>
   );
 }

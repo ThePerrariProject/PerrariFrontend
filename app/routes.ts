@@ -1,21 +1,121 @@
-import axios from "axios";
+type ApiConfig = {
+  headers?: Record<string, string>;
+  body?: unknown;
+};
 
-const api = axios.create({
-  baseURL: "http://127.0.0.1:5009",
-  timeout: 30000,
-  withCredentials: true,
-  headers: {
+type ApiResponse<T> = {
+  data: T;
+  status: number;
+};
+
+type ApiError = {
+  isAxiosError: true;
+  response?: {
+    data?: {
+      message?: string;
+      error?: string;
+    };
+  };
+};
+
+class ApiClient {
+  private readonly baseURL = "http://127.0.0.1:5009";
+  private readonly timeout = 30000;
+  private readonly defaultHeaders: Record<string, string> = {
     "Content-Type": "application/json",
     "Cache-Control": "no-cache",
+  };
+  private readonly requestInterceptors: Array<(config: ApiConfig) => ApiConfig> = [];
+
+  interceptors = {
+    request: {
+      use: (interceptor: (config: ApiConfig) => ApiConfig) => {
+        this.requestInterceptors.push(interceptor);
+      },
+    },
+  };
+
+  private async request<T>(method: string, url: string, data?: unknown): Promise<ApiResponse<T>> {
+    let config: ApiConfig = {
+      headers: { ...this.defaultHeaders },
+      body: data,
+    };
+
+    for (const interceptor of this.requestInterceptors) {
+      config = interceptor(config);
+    }
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), this.timeout);
+
+    try {
+      const response = await fetch(`${this.baseURL}${url}`, {
+        method,
+        credentials: "include",
+        headers: config.headers,
+        body: data === undefined ? undefined : JSON.stringify(data),
+        signal: controller.signal,
+      });
+
+      const text = await response.text();
+      let responseData: T;
+
+      try {
+        responseData = text ? (JSON.parse(text) as T) : ({} as T);
+      } catch {
+        responseData = text as T;
+      }
+
+      if (!response.ok) {
+        const error: ApiError = {
+          isAxiosError: true,
+          response: {
+            data: responseData as {
+              message?: string;
+              error?: string;
+            },
+          },
+        };
+        throw error;
+      }
+
+      return { data: responseData, status: response.status };
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+
+  get<T>(url: string) {
+    return this.request<T>("GET", url);
+  }
+
+  post<T>(url: string, data?: unknown) {
+    return this.request<T>("POST", url, data);
+  }
+}
+
+const api = new ApiClient();
+
+const axios = {
+  isAxiosError<T = unknown>(error: unknown): error is ApiError & { response?: { data?: T } } {
+    return Boolean(
+      typeof error === "object" &&
+      error !== null &&
+      "isAxiosError" in error &&
+      (error as { isAxiosError?: boolean }).isAxiosError,
+    );
   },
-});
+};
 
 api.interceptors.request.use((config) => {
   if (typeof window !== "undefined") {
     const accessToken = localStorage.getItem("accessToken");
 
     if (accessToken) {
-      config.headers.Authorization = `Bearer ${accessToken}`;
+      config.headers = {
+        ...config.headers,
+        Authorization: `Bearer ${accessToken}`,
+      };
     }
   }
 
