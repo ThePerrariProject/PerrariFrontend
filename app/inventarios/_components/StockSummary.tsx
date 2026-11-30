@@ -11,6 +11,7 @@ import { STATUS_LABELS, STATUS_LABELS_PLURAL, STATUS_ORDER } from "../_lib/dicti
 import { obtenerExistencias } from "../_lib/inventory-service";
 import { usePermissions } from "../_lib/permissions";
 import { ROUTES } from "../_lib/routes";
+import { FEATURES } from "../_lib/features";
 import { errorTitle, isForbidden } from "../_lib/types";
 import { useAsyncData } from "../_lib/use-async-data";
 
@@ -29,7 +30,7 @@ function Skeleton() {
   );
 }
 
-export default function StockSummary() {
+function StockSummaryContent() {
   const { profile, can } = usePermissions();
   const query = useAsyncData(() => obtenerExistencias(), profile.id);
   const data = query.data;
@@ -161,6 +162,28 @@ export default function StockSummary() {
           </Card>
         </div>
       ) : null}
+    </>
+  );
+}
+
+/** Mientras la API no tenga un endpoint de existencias, la sección se oculta (ver features.ts). */
+export default function StockSummary() {
+  if (FEATURES.stockSummary) return <StockSummaryContent />;
+  return (
+    <>
+      <PageHeader
+        crumbs={[
+          { label: "Inicio", href: ROUTES.home },
+          { label: "Elección", href: ROUTES.modules },
+          { label: "Inventarios", href: ROUTES.vehicles },
+          { label: "Existencias" },
+        ]}
+        title="Resumen de existencias"
+      />
+      <div className="space-y-3">
+        <Alert tone="info">El resumen de existencias todavía no está disponible.</Alert>
+        <ButtonLink href={ROUTES.vehicles}>Ver vehículos</ButtonLink>
+      </div>
     </>
   );
 }

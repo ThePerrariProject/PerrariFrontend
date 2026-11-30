@@ -11,9 +11,10 @@ import { ROUTES } from "../_lib/routes";
 import type { Branch } from "../_lib/types";
 import { useAction } from "../_lib/use-action";
 import { validateText } from "../_lib/validation";
+import { FEATURES } from "../_lib/features";
 import { setFlash } from "../_lib/flash";
 
-const FIELDS = ["name", "city", "address"] as const;
+const FIELDS = ["name", "city", "address"] as const; // "city" solo se valida si la API la tiene (features.ts)
 const IDS = { name: "sucursal-nombre", city: "sucursal-ciudad", address: "sucursal-direccion" } as const;
 
 /** Formulario de alta (sin `branch`) y de edición (con `branch`) de sucursal. */
@@ -35,7 +36,7 @@ export default function BranchForm({ branch }: { branch?: Branch }) {
     const nameError = validateText(name, "el nombre de la sucursal", 60);
     if (nameError) found.name = nameError;
     else if (name.trim().length < 3) found.name = "El nombre debe tener al menos 3 caracteres.";
-    const cityError = validateText(city, "la ciudad", 60);
+    const cityError = FEATURES.branchCity ? validateText(city, "la ciudad", 60) : undefined;
     if (cityError) found.city = cityError;
     const addressError = validateText(address, "la dirección", 120);
     if (addressError) found.address = addressError;
@@ -62,7 +63,9 @@ export default function BranchForm({ branch }: { branch?: Branch }) {
       <form onSubmit={onSubmit} noValidate className="max-w-2xl space-y-4">
         {action.error && <Alert tone="error">{action.error}</Alert>}
         <TextField id={IDS.name} label="Nombre" value={name} onChange={(e) => setName(e.target.value)} error={errors.name} autoComplete="off" />
-        <TextField id={IDS.city} label="Ciudad" value={city} onChange={(e) => setCity(e.target.value)} error={errors.city} autoComplete="off" />
+        {FEATURES.branchCity && (
+          <TextField id={IDS.city} label="Ciudad" value={city} onChange={(e) => setCity(e.target.value)} error={errors.city} autoComplete="off" />
+        )}
         <TextField id={IDS.address} label="Dirección" value={address} onChange={(e) => setAddress(e.target.value)} error={errors.address} autoComplete="off" />
         <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
           <ButtonLink href={ROUTES.branches}>Cancelar</ButtonLink>

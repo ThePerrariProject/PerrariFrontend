@@ -13,9 +13,11 @@ interface Props {
   vehicle: Vehicle | null;
   onClose: () => void;
   onDone: (message: string) => void;
+  /** Se llama si el servidor responde un conflicto: la pantalla recarga el vehículo. */
+  onConflict?: () => void;
 }
 
-export default function ReleaseDialog({ vehicle, onClose, onDone }: Props) {
+export default function ReleaseDialog({ vehicle, onClose, onDone, onConflict }: Props) {
   const now = useNow();
   const { profile } = usePermissions();
   const action = useAction();
@@ -33,7 +35,7 @@ export default function ReleaseDialog({ vehicle, onClose, onDone }: Props) {
     if (!vehicle) return;
     const ok = await action.run(async () => {
       await liberarVehiculo(vehicle.id);
-    });
+    }, { onConflict });
     if (ok) {
       action.reset();
       onDone("La unidad se liberó y está disponible.");

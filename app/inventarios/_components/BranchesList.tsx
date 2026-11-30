@@ -11,6 +11,7 @@ import { Card, PageHeader } from "../../components/ui/PageHeader";
 import { SinPermiso } from "../../components/ui/SinPermiso";
 import { lineBorder, linkAction, mainText, mutedText, rowLine, softText, tableHead } from "../_lib/classes";
 import { clearFlash, peekFlash } from "../_lib/flash";
+import { FEATURES } from "../_lib/features";
 import { desactivarSucursal, listarSucursales, reactivarSucursal } from "../_lib/inventory-service";
 import { usePermissions } from "../_lib/permissions";
 import { ROUTES } from "../_lib/routes";
@@ -35,8 +36,10 @@ function BranchActions({
           Editar<span className="sr-only"> {branch.name}</span>
         </Link>
       )}
-      {branch.isActive
-        ? can("VEHICLES:DELETE") && (
+      {!FEATURES.branchDeactivation
+        ? null
+        : branch.isActive
+        ? can("VEHICLES:UPDATE") && (
             <button type="button" onClick={() => onAction("deactivate", branch)} className={linkAction}>
               Desactivar<span className="sr-only"> {branch.name}</span>
             </button>
@@ -157,10 +160,10 @@ export default function BranchesList() {
                 <thead>
                   <tr className={tableHead}>
                     <th scope="col" className="py-2 pr-3 font-semibold">Sucursal</th>
-                    <th scope="col" className="py-2 pr-3 font-semibold">Ciudad</th>
-                    <th scope="col" className="py-2 pr-3 font-semibold">Estado</th>
+                    {FEATURES.branchCity && <th scope="col" className="py-2 pr-3 font-semibold">Ciudad</th>}
+                    {FEATURES.branchDeactivation && <th scope="col" className="py-2 pr-3 font-semibold">Estado</th>}
                     <th scope="col" className="py-2 pr-3 text-right font-semibold">Unidades</th>
-                    <th scope="col" className="py-2 pr-3 text-right font-semibold">Sin vender</th>
+                    {FEATURES.branchDeactivation && <th scope="col" className="py-2 pr-3 text-right font-semibold">Sin vender</th>}
                     <th scope="col" className="py-2 font-semibold">Acciones</th>
                   </tr>
                 </thead>
@@ -171,10 +174,10 @@ export default function BranchesList() {
                         <p className={`font-semibold ${mainText}`}>{b.name}</p>
                         <p className={`text-xs ${mutedText}`}>{b.address}</p>
                       </td>
-                      <td className="py-3 pr-3">{b.city}</td>
-                      <td className="py-3 pr-3"><StateBadge active={b.isActive} /></td>
+                      {FEATURES.branchCity && <td className="py-3 pr-3">{b.city}</td>}
+                      {FEATURES.branchDeactivation && <td className="py-3 pr-3"><StateBadge active={b.isActive} /></td>}
                       <td className="py-3 pr-3 text-right tabular-nums">{b.totalUnits}</td>
-                      <td className="py-3 pr-3 text-right tabular-nums">{b.unsoldUnits}</td>
+                      {FEATURES.branchDeactivation && <td className="py-3 pr-3 text-right tabular-nums">{b.unsoldUnits}</td>}
                       <td className="py-3"><BranchActions branch={b} onAction={open} /></td>
                     </tr>
                   ))}
@@ -187,12 +190,12 @@ export default function BranchesList() {
                 <li key={b.id} className={`rounded-md border ${lineBorder} p-3`}>
                   <div className="mb-1 flex flex-wrap items-start justify-between gap-2">
                     <p className={`font-semibold ${mainText}`}>{b.name}</p>
-                    <StateBadge active={b.isActive} />
+                    {FEATURES.branchDeactivation && <StateBadge active={b.isActive} />}
                   </div>
-                  <p className={`text-sm ${softText}`}>{b.city}</p>
+                  {FEATURES.branchCity && <p className={`text-sm ${softText}`}>{b.city}</p>}
                   <p className={`mb-2 text-xs ${mutedText}`}>{b.address}</p>
                   <p className={`mb-3 text-sm ${softText}`}>
-                    {b.totalUnits} unidades · {b.unsoldUnits} sin vender
+                    {b.totalUnits} {b.totalUnits === 1 ? "unidad" : "unidades"}{FEATURES.branchDeactivation ? ` · ${b.unsoldUnits} sin vender` : ""}
                   </p>
                   <BranchActions branch={b} onAction={open} />
                 </li>

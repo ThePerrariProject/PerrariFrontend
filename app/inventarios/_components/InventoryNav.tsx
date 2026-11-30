@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { FEATURES } from "../_lib/features";
 import { ROUTES } from "../_lib/routes";
 
 const TABS = [
@@ -22,7 +23,7 @@ export default function InventoryNav() {
   return (
     <nav aria-label="Secciones de Inventarios" className="mb-5 border-b border-[var(--ui-border,#e4e2df)]">
       <ul className="-mb-px flex flex-wrap gap-1">
-        {TABS.map((tab) => {
+        {TABS.filter((tab) => tab.key !== "stock" || FEATURES.stockSummary).map((tab) => {
           const isActive = tab.key === active;
           return (
             <li key={tab.key}>
