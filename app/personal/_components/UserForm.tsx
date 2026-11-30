@@ -25,8 +25,8 @@ export default function UserForm({ user }: { user?: User }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const editing = !!user;
-  const currentUserId = getCurrentUserId();
-  const isSelf = user?.id === currentUserId;
+  const currentUser = useAsyncData(() => getCurrentUserId(), "current-user");
+  const isSelf = !!user && !!currentUser.data && user.id === currentUser.data;
 
   const [username, setUsername] = useState(user?.username ?? "");
   const [email, setEmail] = useState(user?.email ?? "");
