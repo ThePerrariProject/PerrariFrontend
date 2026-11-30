@@ -18,9 +18,11 @@ interface Props {
   vehicle: Vehicle | null;
   onClose: () => void;
   onDone: (message: string) => void;
+  /** Se llama si el servidor responde un conflicto: la pantalla recarga el vehículo. */
+  onConflict?: () => void;
 }
 
-export default function StatusDialog({ vehicle, onClose, onDone }: Props) {
+export default function StatusDialog({ vehicle, onClose, onDone, onConflict }: Props) {
   const now = useNow();
   const { profile } = usePermissions();
   const [status, setStatus] = useState("");
@@ -53,7 +55,7 @@ export default function StatusDialog({ vehicle, onClose, onDone }: Props) {
     const target = status as VehicleStatus;
     const ok = await action.run(async () => {
       await cambiarEstatus(vehicle.id, { status: target });
-    });
+    }, { onConflict });
     if (ok) {
       reset();
       onDone(`El estatus cambió a «${STATUS_LABELS[target]}».`);

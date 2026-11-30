@@ -17,8 +17,12 @@ export function useAction() {
     setFieldErrors({});
   }, []);
 
-  /** Ejecuta la tarea. Devuelve true si salió bien; si falla, deja el error listo para mostrarse. */
-  const run = useCallback(async (task: () => Promise<void>): Promise<boolean> => {
+  /**
+   * Ejecuta la tarea. Devuelve true si salió bien; si falla, deja el error listo para mostrarse.
+   * `onConflict` se llama cuando el servidor responde un conflicto (409/422) o que ya no existe (404):
+   * los datos de la pantalla pudieron cambiar, así que conviene recargarlos.
+   */
+  const run = useCallback(async (task: () => Promise<void>, options?: { onConflict?: () => void }): Promise<boolean> => {
     setBusy(true);
     setError(null);
     setFieldErrors({});
@@ -29,6 +33,7 @@ export function useAction() {
       if (err instanceof ServiceError && err.fieldErrors) setFieldErrors(err.fieldErrors);
       // Un error de validación ya se muestra junto a cada campo; los demás van en un aviso general.
       if (!(err instanceof ServiceError && err.kind === "validation")) setError(errorTitle(err));
+      if (err instanceof ServiceError && (err.kind === "conflict" || err.kind === "not_found")) options?.onConflict?.();
       return false;
     } finally {
       setBusy(false);

@@ -7,11 +7,13 @@ import { Button, ButtonLink } from "../../components/ui/Button";
 import { Card, PageHeader } from "../../components/ui/PageHeader";
 import { SinPermiso } from "../../components/ui/SinPermiso";
 import { mainText, mutedText, rowLine, softText, tableHead } from "../_lib/classes";
+import { FEATURES } from "../_lib/features";
 import { clearFlash, peekFlash } from "../_lib/flash";
 import { displayStatus, formatDateTime, formatMoney, formatTime, isLockActive } from "../_lib/format";
 import { obtenerOpcionesFiltro, obtenerVehiculo } from "../_lib/inventory-service";
 import { usePermissions } from "../_lib/permissions";
 import { ROUTES } from "../_lib/routes";
+import { canTransferStatus } from "../_lib/status-rules";
 import { errorTitle, isForbidden, isNotFound } from "../_lib/types";
 import { useAsyncData } from "../_lib/use-async-data";
 import { useNow } from "../_lib/use-now";
@@ -74,6 +76,7 @@ export default function VehicleDetail() {
 
   const title = `${v.brand} ${v.model} ${v.year}`;
   const sold = v.status === "SOLD";
+  const cannotTransfer = !canTransferStatus(v.status);
   const lock = isLockActive(v.lock, now) ? v.lock : null;
   const mine = !!lock && lock.userId === profile.userId;
   const otherLock = lock && !mine ? lock : null;
@@ -101,6 +104,8 @@ export default function VehicleDetail() {
       id: "nota-bloqueo",
       text: `La unidad está bloqueada por ${otherLock.userName} hasta las ${formatTime(otherLock.expiresAt)}. No se puede bloquear, transferir ni cambiar su estatus.`,
     });
+  if (!sold && v.status === "DECOMMISSIONED")
+    notes.push({ id: "nota-baja", text: "Una unidad dada de baja no se puede trasladar." });
   if (!sold && !lock && v.status !== "AVAILABLE")
     notes.push({ id: "nota-estatus", text: "Solo se puede bloquear una unidad con estatus «Disponible»." });
   if (mine) notes.push({ id: "nota-propio", text: "Usted tiene bloqueada esta unidad." });
@@ -142,7 +147,7 @@ export default function VehicleDetail() {
             <Row label="Marca">{v.brand}</Row>
             <Row label="Modelo">{v.model}</Row>
             <Row label="Año">{v.year}</Row>
-            <Row label="Color">{v.color}</Row>
+            <Row label="Color">{v.color || "—"}</Row>
             <Row label="Sucursal">{v.branchName}</Row>
             <Row label="Estatus"><StatusBadge status={displayStatus(v, now)} /></Row>
             <Row label="Precio actual"><span className="font-semibold tabular-nums">{formatMoney(v.price)}</span></Row>
@@ -179,8 +184,8 @@ export default function VehicleDetail() {
                   </Button>
                   <Button
                     onClick={() => open("transfer")}
-                    blocked={sold || !!otherLock}
-                    aria-describedby={describedBy("nota-vendida", "nota-bloqueo")}
+                    blocked={cannotTransfer || !!otherLock}
+                    aria-describedby={describedBy("nota-vendida", "nota-baja", "nota-bloqueo")}
                   >
                     Transferir
                   </Button>
@@ -226,7 +231,7 @@ export default function VehicleDetail() {
             <Alert tone="info">Esta unidad no se ha movido entre sucursales.</Alert>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[40rem] text-left text-sm">
+              <table className="w-full min-w-[32rem] text-left text-sm">
                 <caption className="sr-only">Movimientos entre sucursales, del más reciente al más antiguo</caption>
                 <thead>
                   <tr className={tableHead}>
@@ -234,17 +239,17 @@ export default function VehicleDetail() {
                     <th scope="col" className="py-2 pr-3 font-semibold">Origen</th>
                     <th scope="col" className="py-2 pr-3 font-semibold">Destino</th>
                     <th scope="col" className="py-2 pr-3 font-semibold">Usuario</th>
-                    <th scope="col" className="py-2 font-semibold">Motivo</th>
+                    {FEATURES.transferReason && <th scope="col" className="py-2 font-semibold">Motivo</th>}
                   </tr>
                 </thead>
                 <tbody>
                   {v.movements.map((m) => (
                     <tr key={m.id} className={`border-b ${rowLine} align-top last:border-0`}>
                       <td className="whitespace-nowrap py-3 pr-3">{formatDateTime(m.date)}</td>
-                      <td className="py-3 pr-3">{m.fromBranchName}</td>
+                      <td className="py-3 pr-3">{m.movementType === "ENTRY" ? "Alta en sucursal" : m.fromBranchName}</td>
                       <td className="py-3 pr-3">{m.toBranchName}</td>
                       <td className="py-3 pr-3">{m.userName}</td>
-                      <td className="py-3">{m.reason}</td>
+                      {FEATURES.transferReason && <td className="py-3">{m.reason}</td>}
                     </tr>
                   ))}
                 </tbody>
@@ -258,16 +263,17 @@ export default function VehicleDetail() {
         </div>
       </div>
 
-      <PriceDialog vehicle={dialog === "price" ? v : null} onClose={() => setDialog(null)} onDone={done} />
-      <StatusDialog vehicle={dialog === "status" ? v : null} onClose={() => setDialog(null)} onDone={done} />
+      <PriceDialog vehicle={dialog === "price" ? v : null} onClose={() => setDialog(null)} onDone={done} onConflict={query.reload} />
+      <StatusDialog vehicle={dialog === "status" ? v : null} onClose={() => setDialog(null)} onDone={done} onConflict={query.reload} />
       <TransferDialog
         vehicle={dialog === "transfer" ? v : null}
         branches={options.data?.branches}
         onClose={() => setDialog(null)}
         onDone={done}
+        onConflict={query.reload}
       />
-      <BlockDialog vehicle={dialog === "block" ? v : null} onClose={() => setDialog(null)} onDone={done} />
-      <ReleaseDialog vehicle={dialog === "release" ? v : null} onClose={() => setDialog(null)} onDone={done} />
+      <BlockDialog vehicle={dialog === "block" ? v : null} onClose={() => setDialog(null)} onDone={done} onConflict={query.reload} />
+      <ReleaseDialog vehicle={dialog === "release" ? v : null} onClose={() => setDialog(null)} onDone={done} onConflict={query.reload} />
     </>
   );
 }

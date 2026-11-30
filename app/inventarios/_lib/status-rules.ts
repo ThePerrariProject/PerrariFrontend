@@ -1,18 +1,18 @@
 import type { VehicleStatus } from "./types";
 
 /**
- * Transiciones de estatus permitidas. Es la regla de negocio que hoy aplica el servicio simulado;
- * el backend real hará lo mismo, y las pantallas solo la usan para ofrecer opciones válidas.
- * Una unidad vendida no permite cambios (el cierre de venta es del módulo de Ventas).
+ * Estatus a los que se puede pasar desde cada uno. Es lo que acepta hoy la API: cualquiera de los tres
+ * manuales (disponible, en mantenimiento, de baja) salvo el actual; una unidad vendida no cambia
+ * (el cierre de venta es del módulo de Ventas). Las pantallas solo la usan para ofrecer opciones válidas.
  */
 const TRANSITIONS: Record<VehicleStatus, VehicleStatus[]> = {
   AVAILABLE: ["MAINTENANCE", "DECOMMISSIONED"],
   MAINTENANCE: ["AVAILABLE", "DECOMMISSIONED"],
-  DECOMMISSIONED: ["MAINTENANCE"],
+  DECOMMISSIONED: ["AVAILABLE", "MAINTENANCE"],
   SOLD: [],
 };
 
 export const allowedStatusTargets = (from: VehicleStatus): VehicleStatus[] => TRANSITIONS[from];
 
-/** Minutos que dura un bloqueo. */
-export const LOCK_MINUTES = 30;
+/** La API no permite trasladar una unidad vendida ni una dada de baja. */
+export const canTransferStatus = (status: VehicleStatus) => status !== "SOLD" && status !== "DECOMMISSIONED";
