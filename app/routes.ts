@@ -19,7 +19,8 @@ type ApiError = {
 };
 
 class ApiClient {
-  private readonly baseURL = "http://127.0.0.1:5009";
+  private readonly baseURL =
+    process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:5009";
   private readonly timeout = 30000;
   private readonly defaultHeaders: Record<string, string> = {
     "Content-Type": "application/json",
