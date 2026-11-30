@@ -23,8 +23,8 @@ export interface Role {
   description: string;
 }
 
-export type PermissionModule = "VEHICLES" | "CUSTOMERS" | "SALES" | "USERS" | "AUDITS";
-export type PermissionAction = "VIEW" | "CREATE" | "EDIT" | "DELETE";
+export type PermissionModule = "VEHICLES" | "CLIENTS" | "SALES" | "USERS" | "AUDIT";
+export type PermissionAction = "READ" | "CREATE" | "UPDATE" | "DELETE";
 
 export interface Permission {
   id: string;
@@ -48,8 +48,10 @@ export interface ListUsersParams {
 export interface Paged<T> {
   items: T[];
   total: number;
+  totalCount: number;
   page: number;
   pageSize: number;
+  totalPages: number;
 }
 
 export interface CreateUserInput {

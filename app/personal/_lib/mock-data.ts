@@ -88,8 +88,8 @@ export function seedRoles(): Role[] {
   ];
 }
 
-const MODULES: PermissionModule[] = ["VEHICLES", "CUSTOMERS", "SALES", "USERS", "AUDITS"];
-const ACTIONS: PermissionAction[] = ["VIEW", "CREATE", "EDIT", "DELETE"];
+const MODULES: PermissionModule[] = ["VEHICLES", "CLIENTS", "SALES", "USERS", "AUDIT"];
+const ACTIONS: PermissionAction[] = ["READ", "CREATE", "UPDATE", "DELETE"];
 
 export function seedPermissions(): Permission[] {
   const list: Permission[] = [];
@@ -109,14 +109,14 @@ export function seedRolePermissions(): Record<string, string[]> {
   return {
     "r-1": catalog.map((p) => p.id),
     "r-2": [
-      ...pick("VEHICLES", ["VIEW"]),
-      ...pick("CUSTOMERS", ["VIEW", "CREATE", "EDIT"]),
-      ...pick("SALES", ["VIEW", "CREATE", "EDIT"]),
+      ...pick("VEHICLES", ["READ"]),
+      ...pick("CLIENTS", ["READ", "CREATE", "UPDATE"]),
+      ...pick("SALES", ["READ", "CREATE", "UPDATE"]),
     ],
     "r-3": [
-      ...pick("VEHICLES", ["VIEW", "CREATE", "EDIT"]),
-      ...pick("CUSTOMERS", ["VIEW"]),
-      ...pick("SALES", ["VIEW"]),
+      ...pick("VEHICLES", ["READ", "CREATE", "UPDATE"]),
+      ...pick("CLIENTS", ["READ"]),
+      ...pick("SALES", ["READ"]),
     ],
   };
 }

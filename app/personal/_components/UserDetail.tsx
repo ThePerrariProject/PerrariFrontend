@@ -75,7 +75,6 @@ function RolesDialogBody({
 
 export default function UserDetail() {
   const { id } = useParams<{ id: string }>();
-  const currentUserId = getCurrentUserId();
 
   const detail = useAsyncData(async () => {
     const [user, activeAdmins] = await Promise.all([
@@ -84,6 +83,8 @@ export default function UserDetail() {
     ]);
     return { user, activeAdminCount: activeAdmins.total, flash: takeFlash() };
   }, id);
+
+  const currentUser = useAsyncData(() => getCurrentUserId(), "current-user");
 
   const [notice, setNotice] = useState<string | null>(null);
   const [dialog, setDialog] = useState<DialogKind>(null);
@@ -116,7 +117,7 @@ export default function UserDetail() {
     );
   }
 
-  const isSelf = user.id === currentUserId;
+  const isSelf = user.id === currentUser.data;
   const locked = isLocked(user);
   const isAdmin = user.roles.includes("ADMIN");
   const lastActiveAdmin = isAdmin && user.isActive && (data?.activeAdminCount ?? 0) <= 1;

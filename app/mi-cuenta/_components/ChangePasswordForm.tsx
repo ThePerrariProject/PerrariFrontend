@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { Alert } from "../../components/ui/Alert";
 import { Button } from "../../components/ui/Button";
 import { PasswordField } from "../../components/ui/Fields";
@@ -15,9 +16,10 @@ import { useAsyncData } from "../../personal/_lib/use-async-data";
 type Errors = Record<string, string>;
 
 export default function ChangePasswordForm() {
+  const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   // El correo y el nombre de usuario se necesitan solo para la regla "no sea igual a...".
-  const me = useAsyncData(() => getUser(getCurrentUserId()), "me");
+  const me = useAsyncData(async () => getUser(await getCurrentUserId()), "me");
 
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -71,7 +73,11 @@ export default function ChangePasswordForm() {
       setCurrent("");
       setNext("");
       setConfirm("");
-      setSuccess("La contraseña se actualizó correctamente.");
+      setSuccess("La contraseña se actualizó correctamente. Inicie sesión nuevamente.");
+      localStorage.removeItem("accessToken");
+      localStorage.removeItem("refreshToken");
+      sessionStorage.removeItem("twoFactorToken");
+      router.replace("/");
     } catch (err) {
       setBanner(errorTitle(err));
       if (err instanceof ServiceError && err.fieldErrors) {
