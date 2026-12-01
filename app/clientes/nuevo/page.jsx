@@ -1,24 +1,41 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import ClientesLayout from "../_components/ClientesLayout";
 import ClienteForm from "../_components/ClienteForm";
-import { crearCliente } from "../_services/clientesService";
+import { crearCliente, ServiceError } from "../_lib/clientes-service";
 
 export default function NuevoClientePage() {
   const router = useRouter();
   const [permisos, setPermisos] = useState([]);
+  const [permisosCargados, setPermisosCargados] = useState(false);
+
+  const handlePermisosChange = useCallback((nuevosPermisos) => {
+    setPermisos(Array.isArray(nuevosPermisos) ? nuevosPermisos : []);
+    setPermisosCargados(true);
+  }, []);
 
   const puedeCrear = permisos.includes("CLIENTS:CREATE");
 
   const handleCrear = async (datosForm) => {
-    await crearCliente(datosForm);
-    router.push("/clientes?exito=creado");
+    try {
+      await crearCliente(datosForm);
+      router.push("/clientes?exito=creado");
+      router.refresh();
+    } catch (err) {
+      if (err instanceof ServiceError) {
+        throw err;
+      }
+      throw new ServiceError(500, "No fue posible registrar el cliente.");
+    }
   };
 
   return (
-    <ClientesLayout migas={["Nuevo cliente"]} onPermisosChange={setPermisos}>
+    <ClientesLayout
+      migas={["Nuevo cliente"]}
+      onPermisosChange={handlePermisosChange}
+    >
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900">Registrar Nuevo Cliente</h1>
         <p className="text-sm text-gray-500 mt-0.5">
@@ -26,7 +43,15 @@ export default function NuevoClientePage() {
         </p>
       </div>
 
-      {permisos.length > 0 && !puedeCrear ? (
+      {!permisosCargados ? (
+        <div
+          role="status"
+          className="max-w-2xl bg-white border border-gray-200 rounded-xl p-8 text-center shadow-sm"
+        >
+          <div className="w-7 h-7 mx-auto mb-2.5 border-4 border-gray-200 border-t-[#8C2E2E] rounded-full animate-spin" />
+          <p className="text-xs text-gray-500">Verificando permisos...</p>
+        </div>
+      ) : !puedeCrear ? (
         <div
           role="alert"
           className="max-w-md bg-white border border-gray-200 rounded-xl p-6 text-center shadow-sm"

@@ -1,43 +1,109 @@
 "use client";
 
-import React, { Suspense, useState, useEffect } from "react";
+import React, { Suspense, useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import ClientesLayout from "../../_components/ClientesLayout";
 import ClienteForm from "../../_components/ClienteForm";
-import { obtenerCliente, actualizarCliente } from "../../_services/clientesService";
+import {
+  obtenerCliente,
+  actualizarCliente,
+  ServiceError,
+} from "../../_lib/clientes-service";
 
 function EditarClienteContenido() {
-  const { id } = useParams();
+  const params = useParams();
+  const id = Array.isArray(params?.id) ? params.id[0] : params?.id;
   const router = useRouter();
 
   const [permisos, setPermisos] = useState([]);
+  const [permisosCargados, setPermisosCargados] = useState(false);
   const [cliente, setCliente] = useState(null);
   const [cargando, setCargando] = useState(true);
+  const [errorCarga, setErrorCarga] = useState("");
+  const [noEncontrado, setNoEncontrado] = useState(false);
+  const [recargaTrigger, setRecargaTrigger] = useState(0);
 
   useEffect(() => {
-    let activo = true;
-    obtenerCliente(id).then((res) => {
-      if (activo) {
-        setCliente(res);
+    let cancelado = false;
+
+    if (!id) {
+      Promise.resolve().then(() => {
+        if (cancelado) return;
+        setNoEncontrado(true);
         setCargando(false);
-      }
-    });
+      });
+      return () => {
+        cancelado = true;
+      };
+    }
+
+    obtenerCliente(id)
+      .then((data) => {
+        if (cancelado) return;
+        setCliente(data);
+        setErrorCarga("");
+        setNoEncontrado(false);
+      })
+      .catch((err) => {
+        if (cancelado) return;
+        if (err instanceof ServiceError) {
+          if (err.kind === "not_found" || err.status === 404) {
+            setNoEncontrado(true);
+          } else {
+            setErrorCarga(err.message);
+          }
+        } else {
+          setErrorCarga("No fue posible cargar los datos del cliente.");
+        }
+      })
+      .finally(() => {
+        if (!cancelado) {
+          setCargando(false);
+        }
+      });
+
     return () => {
-      activo = false;
+      cancelado = true;
     };
-  }, [id]);
+  }, [id, recargaTrigger]);
+
+  const cargarExpediente = useCallback(() => {
+    setCargando(true);
+    setErrorCarga("");
+    setNoEncontrado(false);
+    setRecargaTrigger((n) => n + 1);
+  }, []);
+
+  const handlePermisosChange = useCallback((nuevosPermisos) => {
+    setPermisos(Array.isArray(nuevosPermisos) ? nuevosPermisos : []);
+    setPermisosCargados(true);
+  }, []);
 
   const puedeEditar = permisos.includes("CLIENTS:UPDATE");
 
   const handleActualizar = async (datosForm) => {
-    await actualizarCliente(id, datosForm);
-    router.push("/clientes?exito=actualizado");
+    if (!id) {
+      throw new ServiceError(400, "Identificador de cliente inválido.");
+    }
+
+    try {
+      await actualizarCliente(id, datosForm);
+      router.push("/clientes?exito=actualizado");
+      router.refresh();
+    } catch (err) {
+      if (err instanceof ServiceError) {
+        throw err;
+      }
+      throw new ServiceError(500, "No fue posible actualizar los datos del cliente.");
+    }
   };
+
+  const tituloMiga = cliente?.fullName || cliente?.firstName || id || "Cliente";
 
   return (
     <ClientesLayout
-      migas={[cliente ? cliente.nombre : id, "Editar"]}
-      onPermisosChange={setPermisos}
+      migas={[tituloMiga, "Editar"]}
+      onPermisosChange={handlePermisosChange}
     >
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900">Editar Cliente</h1>
@@ -47,8 +113,10 @@ function EditarClienteContenido() {
       </div>
 
       {cargando ? (
-        <div className="p-10 text-sm text-gray-500">Cargando datos del cliente...</div>
-      ) : !cliente ? (
+        <div role="status" className="p-10 text-sm text-gray-500">
+          Cargando datos del cliente...
+        </div>
+      ) : noEncontrado || !cliente ? (
         <div
           role="alert"
           className="max-w-md mx-auto my-12 bg-white border border-gray-200 rounded-xl p-8 text-center shadow-sm"
@@ -65,7 +133,26 @@ function EditarClienteContenido() {
             Volver al listado
           </button>
         </div>
-      ) : permisos.length > 0 && !puedeEditar ? (
+      ) : errorCarga ? (
+        <div
+          role="alert"
+          className="max-w-md mx-auto my-12 bg-white border border-gray-200 rounded-xl p-8 text-center shadow-sm"
+        >
+          <h2 className="text-lg font-bold text-red-700 mb-1">Error al cargar el expediente</h2>
+          <p className="text-sm text-gray-600 mb-6">{errorCarga}</p>
+          <button
+            type="button"
+            onClick={cargarExpediente}
+            className="px-4 py-2 bg-[#8C2E2E] text-white text-sm font-medium rounded-md hover:bg-[#732525]"
+          >
+            Reintentar
+          </button>
+        </div>
+      ) : !permisosCargados ? (
+        <div role="status" className="p-10 text-sm text-gray-500">
+          Verificando permisos...
+        </div>
+      ) : !puedeEditar ? (
         <div
           role="alert"
           className="max-w-md bg-white border border-gray-200 rounded-xl p-6 text-center shadow-sm"
@@ -84,6 +171,7 @@ function EditarClienteContenido() {
         </div>
       ) : (
         <ClienteForm
+          key={cliente.id}
           valoresIniciales={cliente}
           textoBotonGuardar="Guardar cambios"
           onSubmit={handleActualizar}

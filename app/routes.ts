@@ -1,6 +1,9 @@
+type QueryParams = Record<string, string | number | boolean | undefined | null>;
+
 type ApiConfig = {
   headers?: Record<string, string>;
   body?: unknown;
+  params?: QueryParams;
 };
 
 type ApiResponse<T> = {
@@ -11,9 +14,13 @@ type ApiResponse<T> = {
 type ApiError = {
   isAxiosError: true;
   response?: {
+    status?: number;
     data?: {
+      title?: string;
       message?: string;
       error?: string;
+      detail?: string;
+      errors?: Record<string, string[]>;
     };
   };
 };
@@ -36,10 +43,32 @@ class ApiClient {
     },
   };
 
-  private async request<T>(method: string, url: string, data?: unknown): Promise<ApiResponse<T>> {
+  private buildUrl(url: string, params?: QueryParams): string {
+    if (!params) {
+      return `${this.baseURL}${url}`;
+    }
+
+    const searchParams = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== null && value !== "") {
+        searchParams.append(key, String(value));
+      }
+    }
+
+    const queryString = searchParams.toString();
+    return queryString ? `${this.baseURL}${url}?${queryString}` : `${this.baseURL}${url}`;
+  }
+
+  private async request<T>(
+    method: string,
+    url: string,
+    data?: unknown,
+    options?: { params?: QueryParams },
+  ): Promise<ApiResponse<T>> {
     let config: ApiConfig = {
       headers: { ...this.defaultHeaders },
       body: data,
+      params: options?.params,
     };
 
     for (const interceptor of this.requestInterceptors) {
@@ -50,7 +79,7 @@ class ApiClient {
     const timeoutId = setTimeout(() => controller.abort(), this.timeout);
 
     try {
-      const response = await fetch(`${this.baseURL}${url}`, {
+      const response = await fetch(this.buildUrl(url, config.params), {
         method,
         credentials: "include",
         headers: config.headers,
@@ -71,10 +100,8 @@ class ApiClient {
         const error: ApiError = {
           isAxiosError: true,
           response: {
-            data: responseData as {
-              message?: string;
-              error?: string;
-            },
+            status: response.status,
+            data: responseData as ApiError["response"] extends { data?: infer D } ? D : never,
           },
         };
         throw error;
@@ -86,12 +113,24 @@ class ApiClient {
     }
   }
 
-  get<T>(url: string) {
-    return this.request<T>("GET", url);
+  get<T>(url: string, options?: { params?: QueryParams }) {
+    return this.request<T>("GET", url, undefined, options);
   }
 
-  post<T>(url: string, data?: unknown) {
-    return this.request<T>("POST", url, data);
+  post<T>(url: string, data?: unknown, options?: { params?: QueryParams }) {
+    return this.request<T>("POST", url, data, options);
+  }
+
+  put<T>(url: string, data?: unknown, options?: { params?: QueryParams }) {
+    return this.request<T>("PUT", url, data, options);
+  }
+
+  patch<T>(url: string, data?: unknown, options?: { params?: QueryParams }) {
+    return this.request<T>("PATCH", url, data, options);
+  }
+
+  delete<T>(url: string, options?: { params?: QueryParams }) {
+    return this.request<T>("DELETE", url, undefined, options);
   }
 }
 
@@ -209,6 +248,70 @@ export type PermissionDetail = {
   description: string | null;
 };
 
+export type ClientTypeApi = "INDIVIDUAL" | "CORPORATE";
+export type CreditStatusApi = "ACTIVE" | "SUSPENDED" | "DELINQUENT";
+
+export type ClientApiRecord = {
+  id: string;
+  rfc?: string;
+  firstName?: string;
+  first_name?: string;
+  lastName?: string | null;
+  last_name?: string | null;
+  email?: string;
+  phone?: string;
+  clientType?: ClientTypeApi;
+  client_type?: ClientTypeApi;
+  creditStatus?: CreditStatusApi;
+  credit_status?: CreditStatusApi;
+  address?: string | null;
+  isActive?: boolean;
+  is_active?: boolean;
+  createdAt?: string;
+  created_at?: string;
+  updatedAt?: string;
+  updated_at?: string;
+};
+
+export type ListClientsApiParams = {
+  search?: string;
+  clientType?: ClientTypeApi;
+  creditStatus?: CreditStatusApi;
+  isActive?: boolean;
+  page?: number;
+  pageSize?: number;
+};
+
+export type CreateClientApiInput = {
+  rfc: string;
+  firstName: string;
+  lastName?: string | null;
+  email: string;
+  phone: string;
+  clientType: ClientTypeApi;
+  creditStatus?: CreditStatusApi;
+  address?: string | null;
+};
+
+export type UpdateClientApiInput = {
+  rfc: string;
+  firstName: string;
+  lastName?: string | null;
+  email: string;
+  phone: string;
+  clientType: ClientTypeApi;
+  creditStatus?: CreditStatusApi;
+  address?: string | null;
+};
+
+export type ClientSaleItem = {
+  id: string;
+  folio?: string;
+  total?: number;
+  status?: string;
+  createdAt?: string;
+};
+
 export async function login(email: string, password: string) {
   const response = await api.post<AuthResponse>("/api/auth/login", {
     email,
@@ -309,6 +412,53 @@ export async function setRolePermissions(id: string, permissionIds: string[]) {
 }
 export async function changePassword(currentPassword: string, newPassword: string) {
   await api.post("/api/auth/change-password", { currentPassword, newPassword });
+}
+
+export async function listClients(params: ListClientsApiParams = {}) {
+  const response = await api.get<PagedResult<ClientApiRecord>>("/api/clients", {
+    params: {
+      search: params.search,
+      clientType: params.clientType,
+      creditStatus: params.creditStatus,
+      isActive: params.isActive,
+      page: params.page,
+      pageSize: params.pageSize,
+    },
+  });
+  return response.data;
+}
+
+export async function getClient(id: string) {
+  const response = await api.get<ClientApiRecord>(`/api/clients/${id}`);
+  return response.data;
+}
+
+export async function createClient(input: CreateClientApiInput) {
+  const response = await api.post<ClientApiRecord>("/api/clients", input);
+  return response.data;
+}
+
+export async function updateClient(id: string, input: UpdateClientApiInput) {
+  const response = await api.put<ClientApiRecord>(`/api/clients/${id}`, input);
+  return response.data;
+}
+
+export async function updateClientCreditStatus(id: string, creditStatus: CreditStatusApi) {
+  const response = await api.patch<ClientApiRecord>(`/api/clients/${id}/credit-status`, {
+    creditStatus,
+  });
+  return response.data;
+}
+
+export async function deactivateClient(id: string) {
+  await api.delete(`/api/clients/${id}`);
+}
+
+export async function getClientSales(id: string) {
+  const response = await api.get<ClientSaleItem[] | PagedResult<ClientSaleItem>>(
+    `/api/clients/${id}/sales`,
+  );
+  return response.data;
 }
 
 export function getAuthError(error: unknown) {
