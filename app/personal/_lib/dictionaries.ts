@@ -13,19 +13,19 @@ export const roleLabel = (name: string): string => ROLE_LABELS[name] ?? name;
 
 export const MODULE_LABELS: Record<PermissionModule, string> = {
   VEHICLES: "Vehículos",
-  CUSTOMERS: "Clientes",
+  CLIENTS: "Clientes",
   SALES: "Ventas",
   USERS: "Usuarios",
-  AUDITS: "Auditorías",
+  AUDIT: "Auditorías",
 };
 
 export const ACTION_LABELS: Record<PermissionAction, string> = {
-  VIEW: "Ver",
+  READ: "Ver",
   CREATE: "Crear",
-  EDIT: "Editar",
+  UPDATE: "Editar",
   DELETE: "Eliminar",
 };
 
 /** Orden en que se dibuja la matriz de permisos. */
-export const MODULE_ORDER: PermissionModule[] = ["VEHICLES", "CUSTOMERS", "SALES", "USERS", "AUDITS"];
-export const ACTION_ORDER: PermissionAction[] = ["VIEW", "CREATE", "EDIT", "DELETE"];
+export const MODULE_ORDER: PermissionModule[] = ["VEHICLES", "CLIENTS", "SALES", "USERS", "AUDIT"];
+export const ACTION_ORDER: PermissionAction[] = ["READ", "CREATE", "UPDATE", "DELETE"];

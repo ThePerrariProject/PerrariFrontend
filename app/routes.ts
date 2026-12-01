@@ -163,6 +163,52 @@ export type TwoFactorEnableResponse = {
   codes?: string[];
 };
 
+export type PagedResult<T> = {
+  items: T[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+};
+
+export type RoleSummary = { id: string; name: string };
+export type UserListItem = {
+  id: string;
+  username: string;
+  email: string;
+  isActive: boolean;
+  isLocked: boolean;
+  twoFactorEnabled: boolean;
+  roles: string[];
+  createdAt: string;
+};
+export type UserDetail = {
+  id: string;
+  username: string;
+  email: string;
+  isActive: boolean;
+  isLocked: boolean;
+  lockedUntil: string | null;
+  failedLoginCount: number;
+  twoFactorEnabled: boolean;
+  roles: RoleSummary[];
+  createdAt: string;
+  updatedAt: string;
+};
+export type RoleDetail = {
+  id: string;
+  name: string;
+  description: string | null;
+  permissions: PermissionDetail[];
+};
+export type PermissionDetail = {
+  id: string;
+  module: string;
+  action: string;
+  code: string;
+  description: string | null;
+};
+
 export async function login(email: string, password: string) {
   const response = await api.post<AuthResponse>("/api/auth/login", {
     email,
@@ -211,6 +257,58 @@ export function getQrImageSource(response: TwoFactorSetupResponse) {
   return qrCode.startsWith("data:image")
     ? qrCode
     : `data:image/png;base64,${qrCode}`;
+}
+
+export async function listUsers(params: { search?: string; roleId?: string; isActive?: boolean; page?: number; pageSize?: number }) {
+  const response = await api.get<PagedResult<UserListItem>>("/api/users", { params });
+  return response.data;
+}
+export async function getUser(id: string) {
+  const response = await api.get<UserDetail>(`/api/users/${id}`);
+  return response.data;
+}
+export async function createUser(input: { username: string; email: string; password: string; roleIds: string[] }) {
+  const response = await api.post<UserDetail>("/api/users", input);
+  return response.data;
+}
+export async function updateUser(id: string, input: { username: string; email: string }) {
+  const response = await api.put<UserDetail>(`/api/users/${id}`, input);
+  return response.data;
+}
+export async function setUserRoles(id: string, roleIds: string[]) {
+  const response = await api.put<UserDetail>(`/api/users/${id}/roles`, { roleIds });
+  return response.data;
+}
+export async function deactivateUser(id: string) {
+  await api.post(`/api/users/${id}/deactivate`);
+}
+export async function reactivateUser(id: string) {
+  await api.post(`/api/users/${id}/reactivate`);
+}
+export async function unlockUser(id: string) {
+  await api.post(`/api/users/${id}/unlock`);
+}
+export async function resetUserTwoFactor(id: string) {
+  await api.post(`/api/users/${id}/2fa/reset`);
+}
+export async function listRoles() {
+  const response = await api.get<RoleDetail[]>("/api/roles");
+  return response.data;
+}
+export async function getRole(id: string) {
+  const response = await api.get<RoleDetail>(`/api/roles/${id}`);
+  return response.data;
+}
+export async function listPermissions() {
+  const response = await api.get<PermissionDetail[]>("/api/permissions");
+  return response.data;
+}
+export async function setRolePermissions(id: string, permissionIds: string[]) {
+  const response = await api.put<RoleDetail>(`/api/roles/${id}/permissions`, { permissionIds });
+  return response.data;
+}
+export async function changePassword(currentPassword: string, newPassword: string) {
+  await api.post("/api/auth/change-password", { currentPassword, newPassword });
 }
 
 export function getAuthError(error: unknown) {
