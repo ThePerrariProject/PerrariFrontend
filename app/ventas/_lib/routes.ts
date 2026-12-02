@@ -1,0 +1,1 @@
+export const ROUTES={home:"/",modules:"/menu_modulos",sales:"/ventas",salesNew:"/ventas/nueva",quotes:"/ventas/cotizaciones",quoteNew:"/ventas/cotizaciones/nueva",sale:(id:string)=>`/ventas/${id}`,quote:(id:string)=>`/ventas/cotizaciones/${id}`,receipt:(id:string)=>`/ventas/${id}/comprobante`};

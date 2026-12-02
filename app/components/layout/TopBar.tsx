@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import { BellIcon, SearchIcon, UserIcon } from "../ui/Icons";
+import { useSalesPermissions } from "../../ventas/_lib/session";
 
 const iconButton =
   "flex h-9 w-9 items-center justify-center rounded-md border border-[var(--ui-border-strong,#d9d9d9)] bg-[var(--ui-surface,#fff)] text-[var(--ui-text-2,#2b2b2b)] hover:bg-[var(--ui-hover,#f5f3f0)] focus-visible:outline-2 focus-visible:outline-[var(--ui-accent,#922f2f)]";
@@ -9,17 +12,40 @@ const iconButton =
  * Si el layout raíz del proyecto ya la incluye, quita este componente de AppShell.
  */
 export default function TopBar() {
+  const { can } = useSalesPermissions();
   return (
-    <header className="border-b border-[var(--ui-border,#e4e2df)] bg-[var(--ui-surface,#fff)]">
+    <header className="border-b border-[var(--ui-border,#e4e2df)] bg-[var(--ui-surface,#fff)] print:hidden">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
         <nav aria-label="Principal" className="flex items-center gap-5 text-xs">
-          <Link href="/" aria-current="page" className="font-bold text-[var(--ui-text,#000)]">
+          <Link href="/menu_modulos" className="font-bold text-[var(--ui-text,#000)]">
             Inicio
           </Link>
-          <Link href="#" className="text-[var(--ui-muted,#6f6f6f)] hover:text-[var(--ui-text,#000)]">
+          {can("SALES:READ") && (
+            <span className="flex items-center gap-3">
+              <Link
+                href="/ventas"
+                className="text-[var(--ui-muted,#6f6f6f)] hover:text-[var(--ui-text,#000)]"
+              >
+                Ventas
+              </Link>
+              <Link
+                href="/ventas/cotizaciones"
+                className="text-[var(--ui-muted,#6f6f6f)] hover:text-[var(--ui-text,#000)]"
+              >
+                Cotizaciones
+              </Link>
+            </span>
+          )}
+          <Link
+            href="#"
+            className="text-[var(--ui-muted,#6f6f6f)] hover:text-[var(--ui-text,#000)]"
+          >
             Blog
           </Link>
-          <Link href="#" className="text-[var(--ui-muted,#6f6f6f)] hover:text-[var(--ui-text,#000)]">
+          <Link
+            href="#"
+            className="text-[var(--ui-muted,#6f6f6f)] hover:text-[var(--ui-text,#000)]"
+          >
             Contacto
           </Link>
         </nav>
