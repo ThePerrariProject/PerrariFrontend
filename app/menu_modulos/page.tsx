@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 type IconProps = React.SVGProps<SVGSVGElement>;
 
@@ -59,10 +59,66 @@ const UserCircleIcon = (props: IconProps) => (
   </svg>
 );
 
+function extraerPermisosToken(): string[] {
+  if (typeof window === "undefined") return [];
+
+  const token = window.localStorage.getItem("accessToken");
+  if (!token) return [];
+
+  try {
+    const parts = token.split(".");
+    if (parts.length < 2) return [];
+
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
+    const jsonPayload = decodeURIComponent(
+      Array.prototype.map
+        .call(atob(padded), (c: string) => `%${(`00${c.charCodeAt(0).toString(16)}`).slice(-2)}`)
+        .join(""),
+    );
+
+    const parsed = JSON.parse(jsonPayload);
+    const rawClaim =
+      parsed?.permission ??
+      parsed?.permissions ??
+      parsed?.["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"] ??
+      [];
+
+    const lista = Array.isArray(rawClaim)
+      ? rawClaim
+      : typeof rawClaim === "string"
+        ? rawClaim.split(/[\s,]+/)
+        : [];
+
+    return Array.from(
+      new Set(
+        lista
+          .map((item) => (typeof item === "string" ? item.trim().toUpperCase() : ""))
+          .filter(Boolean),
+      ),
+    );
+  } catch {
+    return [];
+  }
+}
+
 export default function DashboardModules() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState("Todos");
   const [searchTerm, setSearchTerm] = useState("");
+  const [permisos, setPermisos] = useState<string[]>([]);
+
+  useEffect(() => {
+    let cancelado = false;
+    queueMicrotask(() => {
+      if (!cancelado) {
+        setPermisos(extraerPermisosToken());
+      }
+    });
+    return () => {
+      cancelado = true;
+    };
+  }, []);
 
   // Lista de los 8 módulos del Proyecto Perrari coincidiendo con la imagen
   const modules = [
@@ -100,6 +156,7 @@ export default function DashboardModules() {
       category: "Ventas",
       icon: UserGroupIcon,
       path: "/clientes",
+      requiredPermission: "CLIENTS:READ",
     },
     {
       id: "finanzas",
@@ -127,8 +184,11 @@ export default function DashboardModules() {
   // Filtros de categoría según las pestañas
   const tabs = ["Todos", "Ventas", "Servicio", "Administración"];
 
-  // Filtrado dinámico por pestaña y buscador
+  // Filtrado dinámico por permiso, pestaña y buscador
   const filteredModules = modules.filter((mod) => {
+    if (mod.requiredPermission && !permisos.includes(mod.requiredPermission)) {
+      return false;
+    }
     const matchesTab = activeTab === "Todos" || mod.category === activeTab;
     const matchesSearch = mod.title
       .toLowerCase()

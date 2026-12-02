@@ -3,10 +3,56 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  obtenerPermisosActuales,
-  alternarPermisoSimulado,
-} from "../_services/clientesService";
+
+const CLIENT_PERMISSIONS = [
+  "CLIENTS:READ",
+  "CLIENTS:CREATE",
+  "CLIENTS:UPDATE",
+  "CLIENTS:DELETE",
+];
+
+function extraerPermisosDelToken() {
+  if (typeof window === "undefined") return [];
+
+  const token = window.localStorage.getItem("accessToken");
+  if (!token) return [];
+
+  try {
+    const parts = token.split(".");
+    if (parts.length < 2) return [];
+
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
+    const jsonPayload = decodeURIComponent(
+      Array.prototype.map
+        .call(atob(padded), (char) => `%${(`00${char.charCodeAt(0).toString(16)}`).slice(-2)}`)
+        .join(""),
+    );
+
+    const parsed = JSON.parse(jsonPayload);
+    const rawClaim =
+      parsed?.permission ??
+      parsed?.permissions ??
+      parsed?.["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"] ??
+      [];
+
+    const rawList = Array.isArray(rawClaim)
+      ? rawClaim
+      : typeof rawClaim === "string"
+        ? rawClaim.split(/[\s,]+/)
+        : [];
+
+    const normalized = rawList
+      .map((item) => (typeof item === "string" ? item.trim().toUpperCase() : ""))
+      .filter(Boolean);
+
+    return Array.from(new Set(normalized)).filter((perm) =>
+      CLIENT_PERMISSIONS.includes(perm) || perm.startsWith("CLIENTS:"),
+    );
+  } catch {
+    return [];
+  }
+}
 
 export default function ClientesLayout({
   children,
@@ -18,17 +64,18 @@ export default function ClientesLayout({
   const [cargandoPermisos, setCargandoPermisos] = useState(true);
 
   useEffect(() => {
-    const actuales = obtenerPermisosActuales();
-    setPermisos(actuales);
-    setCargandoPermisos(false);
-    if (onPermisosChange) onPermisosChange(actuales);
+    let cancelado = false;
+    queueMicrotask(() => {
+      if (cancelado) return;
+      const permisosToken = extraerPermisosDelToken();
+      setPermisos(permisosToken);
+      setCargandoPermisos(false);
+      if (onPermisosChange) onPermisosChange(permisosToken);
+    });
+    return () => {
+      cancelado = true;
+    };
   }, [onPermisosChange]);
-
-  const handleTogglePermiso = (permiso) => {
-    const nuevos = alternarPermisoSimulado(permiso);
-    setPermisos(nuevos);
-    if (onPermisosChange) onPermisosChange(nuevos);
-  };
 
   const puedeLeer = permisos.includes("CLIENTS:READ");
 
@@ -73,7 +120,7 @@ export default function ClientesLayout({
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-8 py-6">
-        {/* Migas de pan y barra simuladora de permisos (QA) */}
+        {/* Migas de pan */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-5">
           <nav aria-label="Ruta de navegación" className="text-xs text-gray-500">
             <ol className="flex flex-wrap items-center gap-1.5">
@@ -96,38 +143,14 @@ export default function ClientesLayout({
               ))}
             </ol>
           </nav>
-
-          {/* [BACKEND] Remover este bloque simulador cuando los permisos vengan de la sesión real */}
-          <div
-            role="region"
-            aria-label="Simulador de permisos de sesión"
-            className="flex flex-wrap items-center gap-2 text-xs bg-white px-3 py-1.5 rounded-lg border border-gray-200 shadow-xs"
-          >
-            <span className="text-gray-500 font-medium">Permisos simulados:</span>
-            {["CLIENTS:READ", "CLIENTS:CREATE", "CLIENTS:UPDATE"].map((perm) => {
-              const activo = permisos.includes(perm);
-              const etiqueta = perm.split(":")[1];
-              return (
-                <button
-                  key={perm}
-                  type="button"
-                  onClick={() => handleTogglePermiso(perm)}
-                  aria-pressed={activo}
-                  className={`px-2 py-0.5 rounded border font-mono text-[11px] transition focus:outline-none focus:ring-2 focus:ring-[#8C2E2E] ${
-                    activo
-                      ? "bg-emerald-50 text-emerald-800 border-emerald-300 font-semibold"
-                      : "bg-gray-100 text-gray-400 border-gray-200 line-through"
-                  }`}
-                >
-                  {etiqueta}
-                </button>
-              );
-            })}
-          </div>
         </div>
 
         {/* Control de acceso denegado sin CLIENTS:READ */}
-        {!cargandoPermisos && !puedeLeer ? (
+        {cargandoPermisos ? (
+          <div role="status" className="p-10 text-sm text-gray-500 text-center">
+            Verificando permisos de acceso...
+          </div>
+        ) : !puedeLeer ? (
           <div
             role="alert"
             className="max-w-md mx-auto my-14 bg-white border border-gray-200 rounded-xl p-8 text-center shadow-sm"
