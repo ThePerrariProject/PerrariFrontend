@@ -1,185 +1,301 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { getMe } from "@/app/routes";
+import {
+  listarRegistros,
+  obtenerRegistro,
+  toServiceError,
+} from "./_lib/auditorias-service";
+import { formatFieldValue, getFieldLabel } from "./_lib/dictionaries";
 
-/* ============================================================================
- * 1. DICCIONARIOS Y TRADUCCIONES (Frontend)
- * ============================================================================ */
 const DICCIONARIO_MODULOS = {
-  vehicles: "Vehículos",
-  sales: "Ventas",
-  user_roles: "Roles y Usuarios",
-  clients: "Clientes",
-  inventory: "Inventario",
-  payments: "Pagos y Facturación",
+  USERS: "Usuarios",
+  VEHICLES: "Vehículos",
+  BRANCHES: "Sucursales",
+  ROLES: "Roles y Usuarios",
+  SALES: "Ventas",
+  CLIENTS: "Clientes",
+  INVENTORY: "Inventario",
+  PAYMENTS: "Pagos y Facturación",
 };
 
 const DICCIONARIO_ACCIONES = {
-  INSERT: { etiqueta: "Creación", clase: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-  UPDATE: { etiqueta: "Modificación", clase: "bg-amber-50 text-amber-700 border-amber-200" },
-  DELETE: { etiqueta: "Eliminación", clase: "bg-red-50 text-red-700 border-red-200" },
+  INSERT: {
+    etiqueta: "Alta",
+    clase: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  },
+  UPDATE: {
+    etiqueta: "Edición",
+    clase: "bg-amber-50 text-amber-700 border-amber-200",
+  },
+  DELETE: {
+    etiqueta: "Baja",
+    clase: "bg-red-50 text-red-700 border-red-200",
+  },
 };
 
-const DICCIONARIO_CAMPOS = {
-  price: "Precio",
-  status: "Estado",
-  role: "Rol",
-  email: "Correo electrónico",
-  full_name: "Nombre completo",
-  vin: "Número de serie (VIN)",
-  model: "Modelo",
-  year: "Año",
-  total_amount: "Monto total",
-  notes: "Observaciones",
-};
-
-/* ============================================================================
- * 2. DATOS DE PRUEBA Y CAPA DE DATOS AISLADA
- * Reemplaza el cuerpo de esta función cuando conectes el backend real.
- * ============================================================================ */
-const DATOS_AUDITORIAS_MOCK = [
-  {
-    id: "AUD-1030",
-    recordId: "VEH-9042",
-    tableName: "vehicles",
-    action: "UPDATE",
-    oldValues: { price: "$1,450,000.00 MXN", status: "Disponible" },
-    newValues: { price: "$1,390,000.00 MXN", status: "Apartado" },
-    userName: "Carlos Mendoza",
-    ipAddress: "189.203.44.12",
-    createdAt: "2026-11-16T22:45:10Z",
-  },
-  {
-    id: "AUD-1029",
-    recordId: "SAL-4410",
-    tableName: "sales",
-    action: "UPDATE",
-    oldValues: { status: "En proceso", notes: "Pago inicial recibido" },
-    newValues: { status: "Cancelada", notes: "Cancelación solicitada por cliente" },
-    userName: "Sofía Ramírez",
-    ipAddress: "187.190.12.88",
-    createdAt: "2026-11-16T20:15:00Z",
-  },
-  {
-    id: "AUD-1028",
-    recordId: "USR-19",
-    tableName: "user_roles",
-    action: "UPDATE",
-    oldValues: { role: "Vendedor Jr", status: "Activo" },
-    newValues: { role: "Auditor Interno", status: "Activo" },
-    userName: "Sofía Ramírez",
-    ipAddress: "187.190.12.88",
-    createdAt: "2026-11-16T18:05:33Z",
-  },
-  {
-    id: "AUD-1027",
-    recordId: "CLI-8821",
-    tableName: "clients",
-    action: "INSERT",
-    oldValues: null,
-    newValues: { full_name: "Grupo Industrial del Norte S.A.", email: "compras@ginorte.mx", phone: "871-712-9900" },
-    userName: "Luis Herrera",
-    ipAddress: "201.144.89.102",
-    createdAt: "2026-11-16T16:40:12Z",
-  },
-  {
-    id: "AUD-1026",
-    recordId: "VEH-8810",
-    tableName: "vehicles",
-    action: "DELETE",
-    oldValues: { vin: "ZFF79ALA0H0229182", model: "488 GTB", price: "$4,800,000.00 MXN" },
-    newValues: null,
-    userName: "Sofía Ramírez",
-    ipAddress: "187.190.12.88",
-    createdAt: "2026-11-16T14:20:05Z",
-  },
-];
-
-function obtenerAuditorias(filtros = {}) {
-  let resultado = [...DATOS_AUDITORIAS_MOCK];
-
-  if (filtros.module) {
-    resultado = resultado.filter((item) => item.tableName === filtros.module);
-  }
-  if (filtros.action) {
-    resultado = resultado.filter((item) => item.action === filtros.action);
-  }
-  if (filtros.usuario) {
-    resultado = resultado.filter((item) => item.userName.toLowerCase().includes(filtros.usuario.toLowerCase()));
-  }
+function parseFiltersFromParams(params) {
+  const rawPage = Number(params.get("page") || "1");
+  const rawPageSize = Number(params.get("pageSize") || "20");
 
   return {
-    items: resultado,
-    total: resultado.length,
+    tableName: params.get("tableName") || "",
+    action: params.get("action") || "",
+    userId: params.get("userId") || "",
+    recordId: params.get("recordId") || "",
+    fromDate: params.get("fromDate") || "",
+    toDate: params.get("toDate") || "",
+    page: Number.isFinite(rawPage) && rawPage > 0 ? Math.floor(rawPage) : 1,
+    pageSize:
+      Number.isFinite(rawPageSize) && rawPageSize >= 1 && rawPageSize <= 100
+        ? Math.floor(rawPageSize)
+        : 20,
   };
 }
 
-/* ============================================================================
- * 3. COMPONENTE PRINCIPAL DE LA VISTA
- * ============================================================================ */
-export default function AuditoriasPage() {
+function buildQueryFromFilters(filtros) {
+  const sp = new URLSearchParams();
+  if (filtros.tableName) sp.set("tableName", filtros.tableName);
+  if (filtros.action) sp.set("action", filtros.action);
+  if (filtros.userId) sp.set("userId", filtros.userId);
+  if (filtros.recordId) sp.set("recordId", filtros.recordId);
+  if (filtros.fromDate) sp.set("fromDate", filtros.fromDate);
+  if (filtros.toDate) sp.set("toDate", filtros.toDate);
+  if (filtros.page && filtros.page > 1) sp.set("page", String(filtros.page));
+  if (filtros.pageSize && filtros.pageSize !== 20) {
+    sp.set("pageSize", String(filtros.pageSize));
+  }
+  return sp.toString();
+}
+
+function tienePermisoAuditoria(roles = []) {
+  const upper = roles.map((r) => String(r).trim().toUpperCase());
+  return (
+    upper.includes("AUDIT:READ") ||
+    upper.includes("ADMIN") ||
+    upper.includes("SUPERADMIN")
+  );
+}
+
+function tienePermisoPersonal(roles = []) {
+  const upper = roles.map((r) => String(r).trim().toUpperCase());
+  return (
+    upper.includes("PERSONAL:READ") ||
+    upper.includes("USERS:READ") ||
+    upper.includes("ADMIN") ||
+    upper.includes("SUPERADMIN")
+  );
+}
+
+function AuditoriasContenido({ filtrosIniciales }) {
   const router = useRouter();
 
-  // Estados visuales y de control
   const [modoVista, setModoVista] = useState("normal"); // "normal" | "sin_permiso"
+  const [authChecked, setAuthChecked] = useState(false);
+  const [canReadAudit, setCanReadAudit] = useState(true);
+  const [canViewPersonal, setCanViewPersonal] = useState(false);
+
   const [registroSeleccionado, setRegistroSeleccionado] = useState(null);
+  const [cargandoDetalle, setCargandoDetalle] = useState(false);
+  const [errorDetalle, setErrorDetalle] = useState("");
   const [copiado, setCopiado] = useState(false);
 
-  // Estados de filtros
-  const [filtroModule, setFiltroModule] = useState("");
-  const [filtroAction, setFiltroAction] = useState("");
-  const [filtroUsuario, setFiltroUsuario] = useState("");
-  const [fechaDesde, setFechaDesde] = useState("");
-  const [fechaHasta, setFechaHasta] = useState("");
+  // Campos del formulario de filtros
+  const [filtroModule, setFiltroModule] = useState(filtrosIniciales.tableName);
+  const [filtroAction, setFiltroAction] = useState(filtrosIniciales.action);
+  const [filtroUsuarioId, setFiltroUsuarioId] = useState(filtrosIniciales.userId);
+  const [filtroRegistroId, setFiltroRegistroId] = useState(filtrosIniciales.recordId);
+  const [fechaDesde, setFechaDesde] = useState(filtrosIniciales.fromDate);
+  const [fechaHasta, setFechaHasta] = useState(filtrosIniciales.toDate);
 
-  const [filtrosAplicados, setFiltrosAplicados] = useState({});
+  // Filtros activos enviados al backend
+  const [filtrosAplicados, setFiltrosAplicados] = useState(filtrosIniciales);
 
-  // Obtener datos a través de la función aislada
-  const { items: registros, total } = obtenerAuditorias(filtrosAplicados);
+  // Datos y estados de consulta
+  const [registros, setRegistros] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(filtrosIniciales.page);
+  const [pageSize, setPageSize] = useState(filtrosIniciales.pageSize);
+  const [totalPages, setTotalPages] = useState(1);
+  const [cargando, setCargando] = useState(true);
+  const [errorConsulta, setErrorConsulta] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+
+    async function verificarPermisos() {
+      try {
+        const me = await getMe();
+        if (!active) return;
+        const roles = Array.isArray(me?.roles) ? me.roles : [];
+        const permitido = tienePermisoAuditoria(roles);
+        setCanReadAudit(permitido);
+        setCanViewPersonal(tienePermisoPersonal(roles));
+        if (!permitido) {
+          setModoVista("sin_permiso");
+        }
+      } catch {
+        if (!active) return;
+        setCanReadAudit(true);
+      } finally {
+        if (active) setAuthChecked(true);
+      }
+    }
+
+    void verificarPermisos();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const cargarAuditorias = useCallback(async (filtrosConsulta) => {
+    setCargando(true);
+    setErrorConsulta(null);
+
+    try {
+      const data = await listarRegistros(filtrosConsulta);
+      setRegistros(data.items);
+      setTotal(data.total);
+      setPage(data.page);
+      setPageSize(data.pageSize);
+      setTotalPages(data.totalPages);
+    } catch (err) {
+      const serviceErr = toServiceError(err);
+      if (serviceErr.code === "forbidden") {
+        setCanReadAudit(false);
+        setModoVista("sin_permiso");
+      }
+      setErrorConsulta(serviceErr);
+    } finally {
+      setCargando(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!authChecked) return;
+    if (modoVista === "sin_permiso" || !canReadAudit) {
+      return;
+    }
+
+    let cancelled = false;
+    async function ejecutarConsulta() {
+      if (!cancelled) {
+        await cargarAuditorias(filtrosAplicados);
+      }
+    }
+
+    void ejecutarConsulta();
+    return () => {
+      cancelled = true;
+    };
+  }, [authChecked, modoVista, canReadAudit, filtrosAplicados, cargarAuditorias]);
+
+  const aplicarFiltros = (nextFiltros) => {
+    setFiltrosAplicados(nextFiltros);
+    const qs = buildQueryFromFilters(nextFiltros);
+    router.replace(qs ? `/auditorias?${qs}` : "/auditorias", { scroll: false });
+  };
 
   const manejarBuscar = (e) => {
     e.preventDefault();
-    setFiltrosAplicados({
-      module: filtroModule,
+    aplicarFiltros({
+      tableName: filtroModule,
       action: filtroAction,
-      usuario: filtroUsuario,
+      userId: filtroUsuarioId.trim(),
+      recordId: filtroRegistroId.trim(),
+      fromDate: fechaDesde,
+      toDate: fechaHasta,
+      page: 1,
+      pageSize,
     });
   };
 
   const limpiarFiltros = () => {
     setFiltroModule("");
     setFiltroAction("");
-    setFiltroUsuario("");
+    setFiltroUsuarioId("");
+    setFiltroRegistroId("");
     setFechaDesde("");
     setFechaHasta("");
-    setFiltrosAplicados({});
+    aplicarFiltros({
+      tableName: "",
+      action: "",
+      userId: "",
+      recordId: "",
+      fromDate: "",
+      toDate: "",
+      page: 1,
+      pageSize,
+    });
   };
 
-  const copiarIdRegistro = (id) => {
-    navigator.clipboard.writeText(id);
-    setCopiado(true);
-    setTimeout(() => setCopiado(false), 2000);
+  const cambiarPagina = (nextPage) => {
+    if (nextPage < 1 || nextPage > totalPages) return;
+    aplicarFiltros({
+      ...filtrosAplicados,
+      page: nextPage,
+      pageSize,
+    });
   };
 
-  // Formato de fecha en zona horaria local (México)
-  const formatearFecha = (utcStr) => {
+  const cambiarTamanoPagina = (nextSize) => {
+    aplicarFiltros({
+      ...filtrosAplicados,
+      page: 1,
+      pageSize: nextSize,
+    });
+  };
+
+  const abrirDetalle = async (reg) => {
+    setErrorDetalle("");
+    setRegistroSeleccionado(reg);
+    setCargandoDetalle(true);
+
     try {
-      return new Intl.DateTimeFormat("es-MX", {
-        timeZone: "America/Mexico_City",
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-        hour12: false,
-      }).format(new Date(utcStr));
-    } catch {
-      return utcStr;
+      const detalleActualizado = await obtenerRegistro(reg.id);
+      setRegistroSeleccionado(detalleActualizado);
+    } catch (err) {
+      const serviceErr = toServiceError(err);
+      setErrorDetalle(serviceErr.message);
+    } finally {
+      setCargandoDetalle(false);
     }
   };
+
+  const copiarIdRegistro = async (id) => {
+    if (!id) return;
+    try {
+      await navigator.clipboard.writeText(String(id));
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2000);
+    } catch {
+      setCopiado(false);
+    }
+  };
+
+  const mostrarSinPermiso = modoVista === "sin_permiso" || (authChecked && !canReadAudit);
+  const mostrarCargando = !authChecked || (cargando && canReadAudit && modoVista !== "sin_permiso");
+
+  const oldObj =
+    registroSeleccionado?.oldValuesParsed?.kind === "object"
+      ? registroSeleccionado.oldValuesParsed.data
+      : null;
+  const newObj =
+    registroSeleccionado?.newValuesParsed?.kind === "object"
+      ? registroSeleccionado.newValuesParsed.data
+      : null;
+
+  const camposComparacion = registroSeleccionado
+    ? Array.from(
+        new Set([
+          ...(oldObj ? Object.keys(oldObj) : []),
+          ...(newObj ? Object.keys(newObj) : []),
+        ])
+      )
+    : [];
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] text-gray-800 font-sans">
@@ -192,9 +308,11 @@ export default function AuditoriasPage() {
           <Link href="/menu_modulos" className="text-red-100 hover:text-white transition">
             Inicio
           </Link>
-          <span className="text-white font-semibold border-b-2 border-white pb-1">
-            Auditorías
-          </span>
+          {canReadAudit && (
+            <span className="text-white font-semibold border-b-2 border-white pb-1">
+              Auditorías
+            </span>
+          )}
         </nav>
         <button
           type="button"
@@ -227,15 +345,24 @@ export default function AuditoriasPage() {
             <span className="text-gray-500">Vista:</span>
             <button
               type="button"
+              disabled={!canReadAudit}
               onClick={() => setModoVista("normal")}
-              className={`px-2 py-0.5 rounded ${modoVista === "normal" ? "bg-gray-800 text-white font-medium" : "text-gray-600 hover:bg-gray-100"}`}
+              className={`px-2 py-0.5 rounded ${
+                modoVista === "normal" && canReadAudit
+                  ? "bg-gray-800 text-white font-medium"
+                  : "text-gray-600 hover:bg-gray-100 disabled:opacity-40"
+              }`}
             >
               Historial
             </button>
             <button
               type="button"
               onClick={() => setModoVista("sin_permiso")}
-              className={`px-2 py-0.5 rounded ${modoVista === "sin_permiso" ? "bg-gray-800 text-white font-medium" : "text-gray-600 hover:bg-gray-100"}`}
+              className={`px-2 py-0.5 rounded ${
+                mostrarSinPermiso
+                  ? "bg-gray-800 text-white font-medium"
+                  : "text-gray-600 hover:bg-gray-100"
+              }`}
             >
               Sin permiso
             </button>
@@ -246,18 +373,22 @@ export default function AuditoriasPage() {
         <div className="mb-6">
           <h1 className="text-2xl font-bold text-gray-900">Bitácora de Auditorías</h1>
           <p className="text-sm text-gray-500 mt-0.5">
-            Consulta forense e inmutable de movimientos del sistema.
+            Consulta de solo lectura de movimientos del sistema, responsables y cambios de valores.
           </p>
         </div>
 
-        {/* 3. ESTADO DE ACCESO RESTRINGIDO */}
-        {modoVista === "sin_permiso" ? (
+        {/* ESTADO DE ACCESO RESTRINGIDO */}
+        {mostrarSinPermiso ? (
           <div className="max-w-md mx-auto my-16 bg-white border border-gray-200 rounded-xl p-8 text-center shadow-sm">
             <div className="w-12 h-12 mx-auto mb-4 rounded-full bg-red-50 text-[#8C2E2E] flex items-center justify-center font-bold text-xl">
               !
             </div>
-            <h2 className="text-lg font-semibold text-gray-900 mb-1">Acceso restringido</h2>
-            <p className="text-sm text-gray-600 mb-6">No tiene permiso para ver esta sección.</p>
+            <h2 className="text-lg font-semibold text-gray-900 mb-1">Sin permiso</h2>
+            <p className="text-sm text-gray-600 mb-6">
+              {errorConsulta?.code === "forbidden"
+                ? errorConsulta.message
+                : "No tiene permiso (AUDIT:READ) para ver esta sección."}
+            </p>
             <button
               type="button"
               onClick={() => router.push("/menu_modulos")}
@@ -268,136 +399,154 @@ export default function AuditoriasPage() {
           </div>
         ) : (
           <>
-            {/* 1. BARRA DE FILTROS */}
+            {/* BARRA DE FILTROS */}
             <section className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm mb-6">
-              <form onSubmit={manejarBuscar} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">Fecha desde</label>
-                  <input
-                    type="date"
-                    value={fechaDesde}
-                    onChange={(e) => setFechaDesde(e.target.value)}
-                    className="w-full border border-gray-300 rounded-md px-3 py-1.5 text-sm"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">Fecha hasta</label>
-                  <input
-                    type="date"
-                    value={fechaHasta}
-                    onChange={(e) => setFechaHasta(e.target.value)}
-                    className="w-full border border-gray-300 rounded-md px-3 py-1.5 text-sm"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">Usuario</label>
-                  <input
-                    type="text"
-                    placeholder="Nombre o ID"
-                    value={filtroUsuario}
-                    onChange={(e) => setFiltroUsuario(e.target.value)}
-                    className="w-full border border-gray-300 rounded-md px-3 py-1.5 text-sm"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">Módulo</label>
+              <form
+                onSubmit={manejarBuscar}
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+              >
+                <label className="text-xs font-medium text-gray-600">
+                  Módulo
                   <select
                     value={filtroModule}
                     onChange={(e) => setFiltroModule(e.target.value)}
-                    className="w-full border border-gray-300 rounded-md px-3 py-1.5 text-sm bg-white"
+                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   >
-                    <option value="">Todos los módulos</option>
-                    {Object.entries(DICCIONARIO_MODULOS).map(([key, label]) => (
-                      <option key={key} value={key}>{label}</option>
+                    <option value="">Todos</option>
+                    {Object.entries(DICCIONARIO_MODULOS).map(([value, label]) => (
+                      <option key={value} value={value}>{label}</option>
                     ))}
                   </select>
-                </div>
+                </label>
 
-                <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">Tipo de evento</label>
+                <label className="text-xs font-medium text-gray-600">
+                  Acción
                   <select
                     value={filtroAction}
                     onChange={(e) => setFiltroAction(e.target.value)}
-                    className="w-full border border-gray-300 rounded-md px-3 py-1.5 text-sm bg-white"
+                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   >
-                    <option value="">Todos los eventos</option>
-                    {Object.entries(DICCIONARIO_ACCIONES).map(([key, info]) => (
-                      <option key={key} value={key}>{info.etiqueta}</option>
+                    <option value="">Todas</option>
+                    {Object.entries(DICCIONARIO_ACCIONES).map(([value, { etiqueta }]) => (
+                      <option key={value} value={value}>{etiqueta}</option>
                     ))}
                   </select>
-                </div>
+                </label>
 
-                <div className="sm:col-span-2 lg:col-span-5 flex justify-end gap-3 pt-3 border-t border-gray-100">
+                <label className="text-xs font-medium text-gray-600">
+                  ID de usuario
+                  <input
+                    value={filtroUsuarioId}
+                    onChange={(e) => setFiltroUsuarioId(e.target.value)}
+                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                    placeholder="UUID o identificador"
+                  />
+                </label>
+
+                <label className="text-xs font-medium text-gray-600">
+                  ID de registro
+                  <input
+                    value={filtroRegistroId}
+                    onChange={(e) => setFiltroRegistroId(e.target.value)}
+                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                    placeholder="Identificador del registro"
+                  />
+                </label>
+
+                <label className="text-xs font-medium text-gray-600">
+                  Desde
+                  <input
+                    type="datetime-local"
+                    value={fechaDesde}
+                    onChange={(e) => setFechaDesde(e.target.value)}
+                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                  />
+                </label>
+
+                <label className="text-xs font-medium text-gray-600">
+                  Hasta
+                  <input
+                    type="datetime-local"
+                    value={fechaHasta}
+                    onChange={(e) => setFechaHasta(e.target.value)}
+                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                  />
+                </label>
+
+                <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-3">
+                  <button
+                    type="submit"
+                    className="px-4 py-2 bg-[#8C2E2E] text-white text-sm font-medium rounded-md hover:bg-[#732525]"
+                  >
+                    Buscar
+                  </button>
                   <button
                     type="button"
                     onClick={limpiarFiltros}
-                    className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
+                    className="px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-md hover:bg-gray-200"
                   >
-                    Limpiar filtros
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-5 py-2 text-sm font-medium text-white bg-[#8C2E2E] rounded-md hover:bg-[#732525]"
-                  >
-                    Buscar
+                    Limpiar
                   </button>
                 </div>
               </form>
             </section>
 
-            {/* 1. TABLA DE HISTORIAL (Solo lectura) */}
+            {/* LISTADO */}
             <section className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-              {registros.length === 0 ? (
-                <div className="p-12 text-center text-sm text-gray-500">
-                  No hay registros con los filtros seleccionados.
+              {mostrarCargando ? (
+                <div className="p-10 text-center text-sm text-gray-500">Cargando auditorías…</div>
+              ) : errorConsulta ? (
+                <div className="p-10 text-center text-sm text-red-600">
+                  {errorConsulta.message || "No fue posible cargar las auditorías."}
+                </div>
+              ) : registros.length === 0 ? (
+                <div className="p-10 text-center text-sm text-gray-500">
+                  Sin registros para los filtros elegidos
                 </div>
               ) : (
-                <div className="overflow-x-auto w-full">
-                  <table className="w-full text-left border-collapse text-sm whitespace-nowrap">
-                    <thead className="bg-gray-50 text-gray-600 text-xs uppercase border-b border-gray-200">
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-gray-200 text-sm">
+                    <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
                       <tr>
-                        <th className="py-3 px-4 font-semibold">Fecha y hora</th>
-                        <th className="py-3 px-4 font-semibold">Usuario</th>
-                        <th className="py-3 px-4 font-semibold">Módulo</th>
-                        <th className="py-3 px-4 font-semibold">Acción</th>
-                        <th className="py-3 px-4 font-semibold">Registro afectado</th>
-                        <th className="py-3 px-4 font-semibold">Dirección IP</th>
-                        <th className="py-3 px-4 font-semibold text-right">Detalle</th>
+                        <th className="px-4 py-3 text-left">Fecha</th>
+                        <th className="px-4 py-3 text-left">Módulo</th>
+                        <th className="px-4 py-3 text-left">Acción</th>
+                        <th className="px-4 py-3 text-left">Usuario</th>
+                        <th className="px-4 py-3 text-left">Registro</th>
+                        <th className="px-4 py-3 text-right">Detalle</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-200">
-                      {registros.map((reg) => {
-                        const accionInfo = DICCIONARIO_ACCIONES[reg.action] || {
-                          etiqueta: reg.action,
-                          clase: "bg-gray-100 text-gray-800 border-gray-300",
+                    <tbody className="divide-y divide-gray-100">
+                      {registros.map((registro) => {
+                        const accion = DICCIONARIO_ACCIONES[registro.action] || {
+                          etiqueta: registro.action || "—",
+                          clase: "bg-gray-50 text-gray-700 border-gray-200",
                         };
-
                         return (
-                          <tr key={reg.id} className="hover:bg-gray-50/80">
-                            <td className="py-3 px-4 font-mono text-xs text-gray-700">
-                              {formatearFecha(reg.createdAt)}
+                          <tr key={registro.id} className="hover:bg-gray-50">
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              {registro.createdAtLocal ||
+                                (registro.createdAt
+                                  ? new Date(registro.createdAt).toLocaleString("es-MX")
+                                  : "—")}
                             </td>
-                            <td className="py-3 px-4 font-medium text-gray-900">{reg.userName}</td>
-                            <td className="py-3 px-4 text-gray-700">
-                              {DICCIONARIO_MODULOS[reg.tableName] || reg.tableName}
+                            <td className="px-4 py-3">
+                              {DICCIONARIO_MODULOS[registro.tableName] || registro.tableName || "—"}
                             </td>
-                            <td className="py-3 px-4">
-                              <span className={`px-2.5 py-0.5 text-xs font-medium rounded-full border ${accionInfo.clase}`}>
-                                {accionInfo.etiqueta}
+                            <td className="px-4 py-3">
+                              <span className={`inline-flex rounded-full border px-2 py-0.5 text-xs ${accion.clase}`}>
+                                {accion.etiqueta}
                               </span>
                             </td>
-                            <td className="py-3 px-4 font-mono text-xs text-gray-700">{reg.recordId}</td>
-                            <td className="py-3 px-4 font-mono text-xs text-gray-600">{reg.ipAddress}</td>
-                            <td className="py-3 px-4 text-right">
+                            <td className="px-4 py-3">{registro.username || registro.userId || "Sistema"}</td>
+                            <td className="px-4 py-3 font-mono text-xs">{registro.recordId || "—"}</td>
+                            <td className="px-4 py-3 text-right">
                               <button
                                 type="button"
-                                onClick={() => setRegistroSeleccionado(reg)}
-                                className="px-3 py-1.5 text-xs font-medium text-[#8C2E2E] bg-red-50 border border-red-200 rounded-md hover:bg-red-100"
+                                onClick={() => abrirDetalle(registro)}
+                                className="text-[#8C2E2E] hover:underline text-sm"
                               >
-                                Ver detalle
+                                Ver
                               </button>
                             </td>
                           </tr>
@@ -408,157 +557,166 @@ export default function AuditoriasPage() {
                 </div>
               )}
 
-              {/* Paginación */}
-              <div className="px-4 py-3 bg-gray-50 border-t border-gray-200 flex items-center justify-between text-xs text-gray-600">
-                <span>Mostrando {registros.length} de {total} registros</span>
-                <div className="flex gap-2">
-                  <button type="button" disabled className="px-3 py-1 bg-white border border-gray-300 rounded opacity-50 cursor-not-allowed">
-                    Anterior
-                  </button>
-                  <button type="button" disabled className="px-3 py-1 bg-white border border-gray-300 rounded opacity-50 cursor-not-allowed">
-                    Siguiente
-                  </button>
-                </div>
-              </div>
-            </section>
-          </>
-        )}
-      </main>
-
-      {/* ============================================================================
-       * 2. VISTA DE DETALLE (MODAL)
-       * ============================================================================ */}
-      {registroSeleccionado && (
-        <div
-          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
-          onClick={() => setRegistroSeleccionado(null)}
-        >
-          <div
-            className="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-gray-900">
-                Detalle del registro de auditoría ({registroSeleccionado.id})
-              </h2>
-              <button
-                type="button"
-                onClick={() => setRegistroSeleccionado(null)}
-                className="text-sm text-gray-500 hover:text-gray-800"
-              >
-                Cerrar
-              </button>
-            </div>
-
-            <div className="p-6 overflow-y-auto space-y-6">
-              {/* Datos Generales */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-gray-50 p-4 rounded-lg border border-gray-200 text-sm">
-                <div>
-                  <span className="block text-xs text-gray-500">Fecha y hora</span>
-                  <span className="font-medium">{formatearFecha(registroSeleccionado.createdAt)}</span>
-                </div>
-                <div>
-                  <span className="block text-xs text-gray-500">Usuario</span>
-                  <span className="font-medium">{registroSeleccionado.userName}</span>
-                </div>
-                <div>
-                  <span className="block text-xs text-gray-500">Módulo</span>
-                  <span className="font-medium">{DICCIONARIO_MODULOS[registroSeleccionado.tableName]}</span>
-                </div>
-                <div>
-                  <span className="block text-xs text-gray-500">Acción</span>
-                  <span className="font-medium">{DICCIONARIO_ACCIONES[registroSeleccionado.action]?.etiqueta}</span>
-                </div>
-                <div>
-                  <span className="block text-xs text-gray-500">Dirección IP</span>
-                  <span className="font-mono">{registroSeleccionado.ipAddress}</span>
-                </div>
-                <div>
-                  <span className="block text-xs text-gray-500">Registro afectado</span>
-                  <div className="flex items-center gap-2 mt-0.5">
-                    <span className="font-mono font-medium">{registroSeleccionado.recordId}</span>
+              {!mostrarCargando && !errorConsulta && registros.length > 0 && (
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-gray-200 px-4 py-3 text-xs text-gray-600">
+                  <span>{total} registros</span>
+                  <div className="flex items-center gap-2">
+                    <label>
+                      Por página
+                      <select
+                        value={pageSize}
+                        onChange={(e) => cambiarTamanoPagina(Number(e.target.value))}
+                        className="ml-2 rounded border border-gray-300 px-2 py-1"
+                      >
+                        {[10, 20, 50, 100].map((size) => (
+                          <option key={size} value={size}>{size}</option>
+                        ))}
+                      </select>
+                    </label>
                     <button
                       type="button"
-                      onClick={() => copiarIdRegistro(registroSeleccionado.recordId)}
-                      className="px-2 py-0.5 text-xs bg-white border border-gray-300 rounded hover:bg-gray-100"
+                      disabled={page <= 1}
+                      onClick={() => cambiarPagina(page - 1)}
+                      className="px-2 py-1 rounded border border-gray-300 disabled:opacity-40"
                     >
-                      {copiado ? "Copiado" : "Copiar ID"}
+                      Anterior
+                    </button>
+                    <span>Página {page} de {totalPages}</span>
+                    <button
+                      type="button"
+                      disabled={page >= totalPages}
+                      onClick={() => cambiarPagina(page + 1)}
+                      className="px-2 py-1 rounded border border-gray-300 disabled:opacity-40"
+                    >
+                      Siguiente
                     </button>
                   </div>
                 </div>
-              </div>
+              )}
+            </section>
 
-              {/* Comparación de Valores */}
-              <div>
-                <h3 className="text-sm font-semibold text-gray-900 mb-2">
-                  {registroSeleccionado.action === "INSERT" && "Valores registrados (Creación)"}
-                  {registroSeleccionado.action === "DELETE" && "Valores previos (Eliminación)"}
-                  {registroSeleccionado.action === "UPDATE" && "Comparación de cambios"}
-                </h3>
-
-                <div className="border border-gray-200 rounded-lg overflow-hidden">
-                  <table className="w-full text-left border-collapse text-sm table-fixed">
-                    <thead className="bg-gray-100 text-xs uppercase text-gray-700">
-                      <tr>
-                        <th className="py-2.5 px-4 border-b">Campo</th>
-                        {registroSeleccionado.action !== "INSERT" && (
-                          <th className="py-2.5 px-4 border-b">Valor anterior</th>
-                        )}
-                        {registroSeleccionado.action !== "DELETE" && (
-                          <th className="py-2.5 px-4 border-b">Valor nuevo</th>
-                        )}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-200">
-                      {Array.from(
-                        new Set([
-                          ...Object.keys(registroSeleccionado.oldValues || {}),
-                          ...Object.keys(registroSeleccionado.newValues || {}),
-                        ])
-                      ).map((campo) => {
-                        const ant = String(registroSeleccionado.oldValues?.[campo] ?? "—");
-                        const nvo = String(registroSeleccionado.newValues?.[campo] ?? "—");
-                        const modificado = registroSeleccionado.action === "UPDATE" && ant !== nvo;
-
-                        return (
-                          <tr key={campo} className={modificado ? "bg-amber-50" : "bg-white"}>
-                            <td className="py-2.5 px-4 font-medium break-words">
-                              {DICCIONARIO_CAMPOS[campo] || campo}
-                              {modificado && (
-                                <span className="ml-2 text-[10px] bg-amber-200 text-amber-800 px-1.5 py-0.5 rounded font-semibold">
-                                  Modificado
-                                </span>
-                              )}
-                            </td>
-                            {registroSeleccionado.action !== "INSERT" && (
-                              <td className="py-2.5 px-4 text-gray-600 break-words">{ant}</td>
+            {/* DETALLE */}
+            {registroSeleccionado && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+                <div className="max-h-[85vh] w-full max-w-3xl overflow-y-auto rounded-xl bg-white shadow-xl">
+                  <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4">
+                    <h2 className="text-lg font-semibold text-gray-900">Detalle del registro</h2>
+                    <button
+                      type="button"
+                      onClick={() => setRegistroSeleccionado(null)}
+                      className="text-gray-500 hover:text-gray-800"
+                      aria-label="Cerrar detalle"
+                    >
+                      ×
+                    </button>
+                  </div>
+                  <div className="p-5">
+                    {cargandoDetalle ? (
+                      <p className="text-sm text-gray-500">Cargando detalle…</p>
+                    ) : errorDetalle ? (
+                      <p className="text-sm text-red-600">{errorDetalle}</p>
+                    ) : (
+                      <div className="space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-gray-50 px-4 py-2.5 text-xs text-gray-600">
+                          <div>
+                            <span className="font-medium text-gray-700">Responsable: </span>
+                            {canViewPersonal && registroSeleccionado.userId ? (
+                              <Link
+                                href={`/personal/${encodeURIComponent(registroSeleccionado.userId)}`}
+                                className="font-medium text-[#8C2E2E] hover:underline"
+                              >
+                                {registroSeleccionado.username || registroSeleccionado.userId}
+                              </Link>
+                            ) : (
+                              <span>{registroSeleccionado.username || registroSeleccionado.userId || "Sistema"}</span>
                             )}
-                            {registroSeleccionado.action !== "DELETE" && (
-                              <td className={`py-2.5 px-4 break-words ${modificado ? "font-semibold text-gray-900" : ""}`}>
-                                {nvo}
-                              </td>
-                            )}
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                          </div>
+                          <div>
+                            <span className="font-medium text-gray-700">ID Registro: </span>
+                            <span className="font-mono">{registroSeleccionado.recordId || "—"}</span>
+                          </div>
+                        </div>
+
+                        <div className="overflow-x-auto">
+                          <table className="min-w-full text-sm">
+                            <thead>
+                              <tr className="text-left text-xs text-gray-500">
+                                <th className="px-3 py-2">Campo</th>
+                                {registroSeleccionado.action !== "INSERT" && (
+                                  <th className="px-3 py-2">Antes</th>
+                                )}
+                                {registroSeleccionado.action !== "DELETE" && (
+                                  <th className="px-3 py-2">Después</th>
+                                )}
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-gray-100">
+                              {camposComparacion.map((campo) => (
+                                <tr key={campo}>
+                                  <td className="px-3 py-2 font-medium text-gray-700">
+                                    {getFieldLabel(campo)}
+                                  </td>
+                                  {registroSeleccionado.action !== "INSERT" && (
+                                    <td className="px-3 py-2">
+                                      {formatFieldValue(
+                                        campo,
+                                        oldObj?.[campo],
+                                        registroSeleccionado.tableName
+                                      )}
+                                    </td>
+                                  )}
+                                  {registroSeleccionado.action !== "DELETE" && (
+                                    <td className="px-3 py-2">
+                                      {formatFieldValue(
+                                        campo,
+                                        newObj?.[campo],
+                                        registroSeleccionado.tableName
+                                      )}
+                                    </td>
+                                  )}
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                          {camposComparacion.length === 0 && (
+                            <p className="text-sm text-gray-500">Sin cambios de valores disponibles.</p>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                    {copiado && <p className="mt-3 text-xs text-emerald-600">ID copiado</p>}
+                    {registroSeleccionado.recordId && (
+                      <button
+                        type="button"
+                        onClick={() => copiarIdRegistro(registroSeleccionado.recordId)}
+                        className="mt-4 text-xs text-[#8C2E2E] hover:underline"
+                      >
+                        Copiar ID del registro
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-
-            <div className="px-6 py-3 bg-gray-50 border-t border-gray-200 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setRegistroSeleccionado(null)}
-                className="px-4 py-1.5 bg-[#8C2E2E] text-white text-sm rounded-md hover:bg-[#732525]"
-              >
-                Cerrar detalle
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+            )}
+          </>
+        )}
+      </main>
     </div>
+  );
+}
+
+function AuditoriasPageInner() {
+  const searchParams = useSearchParams();
+  const filtrosIniciales = parseFiltersFromParams(searchParams);
+  const queryKey = searchParams.toString();
+
+  return <AuditoriasContenido key={queryKey} filtrosIniciales={filtrosIniciales} />;
+}
+
+export default function AuditoriasPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#F8F9FA]" />}>
+      <AuditoriasPageInner />
+    </Suspense>
   );
 }
