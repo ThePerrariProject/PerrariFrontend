@@ -138,44 +138,7 @@ export default function DashboardModules() {
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] text-gray-800 font-sans">
-      {/* 1. Navbar Superior */}
-      <header style={{ backgroundColor: "#8C2E2E" }} className="text-white border-b border-[#732525] px-8 py-3 flex items-center justify-between">
-        <nav className="flex items-center space-x-8 text-sm font-medium">
-          <a href="#" className="text-white font-semibold border-b-2 border-white pb-1">
-            Inicio
-          </a>
-          <a href="#" className="text-red-100 hover:text-white transition">
-            Inventario
-          </a>
-          <a href="#" className="text-red-100 hover:text-white transition">
-            Reportes
-          </a>
-          <a href="#" className="text-red-100 hover:text-white transition">
-            Configuración
-          </a>
-        </nav>
-        <div className="flex items-center space-x-4">
-          {/* Buscador de módulos */}
-          <div className="relative">
-            <MagnifyingGlassIcon className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Búsqueda módulos"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-9 pr-4 py-1.5 bg-[#F1F3F5] text-xs rounded-md w-64 focus:outline-none focus:ring-1 focus:ring-gray-400 text-gray-700"
-            />
-          </div>
-
-          {/* Icono de usuario y botón de contacto */}
-          <button className="p-1.5 rounded-full hover:bg-gray-100 text-gray-600">
-            <UserCircleIcon className="w-6 h-6" />
-          </button>
-          <button className="px-3 py-1.5 bg-[#E9ECEF] text-xs font-medium text-gray-700 rounded-md hover:bg-gray-300 transition">
-            Contacto
-          </button>
-        </div>
-      </header>
+     
 
       {/* 2. Contenido Principal */}
       <main className="max-w-7xl mx-auto px-8 py-10">

@@ -1,0 +1,1 @@
+import type { Metadata } from "next";import QuoteForm from "../../_components/QuoteForm";export const metadata: Metadata={title:"Nueva cotización | Perrari"};export default function Page(){return<QuoteForm/>}

@@ -1,0 +1,1 @@
+import type { Metadata } from "next";import Receipt from "../../_components/Receipt";export const metadata: Metadata={title:"Comprobante | Perrari"};export default async function Page({params}:{params:Promise<{id:string}>}){const{id}=await params;return<Receipt id={id}/>}

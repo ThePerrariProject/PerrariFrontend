@@ -45,7 +45,7 @@ export default function VerificacionPage() {
       }
 
       sessionStorage.removeItem("twoFactorToken");
-      router.replace("/personal");
+      router.replace("/menu_modulos");
     } catch (requestError) {
       setError(getAuthError(requestError));
     } finally {

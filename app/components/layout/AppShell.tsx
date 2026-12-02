@@ -13,7 +13,7 @@ export default function AppShell({ children, themed = false }: { children: React
       className={`${inter.className} ${themed ? "ui-theme " : ""}min-h-screen bg-[var(--ui-bg,#f5f3f0)] text-[var(--ui-text,#111)]`}
     >
       <TopBar />
-      <main className="mx-auto w-full max-w-6xl px-4 py-6">{children}</main>
+      <main className="mx-auto w-full max-w-6xl px-4 py-6 print:max-w-none print:p-0">{children}</main>
     </div>
   );
 }
