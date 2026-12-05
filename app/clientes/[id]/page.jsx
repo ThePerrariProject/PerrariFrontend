@@ -23,6 +23,29 @@ const CREDIT_BADGE_STYLES = {
   DELINQUENT: "bg-red-50 text-red-700 border-red-200",
 };
 
+const TYPE_BADGE_STYLES = {
+  INDIVIDUAL: "bg-slate-100 text-slate-700 border-slate-200",
+  CORPORATE: "bg-indigo-50 text-indigo-700 border-indigo-200",
+};
+
+function formatearMoneda(monto) {
+  return new Intl.NumberFormat("es-MX", {
+    style: "currency",
+    currency: "MXN",
+  }).format(Number(monto) || 0);
+}
+
+function FallbackDetalleCliente() {
+  return (
+    <ClientesLayout migas={["Expediente"]}>
+      <div role="status" className="p-10 text-center">
+        <div className="w-8 h-8 mx-auto mb-3 border-4 border-gray-200 border-t-[#8C2E2E] rounded-full animate-spin" />
+        <p className="text-sm text-gray-500">Cargando expediente del cliente...</p>
+      </div>
+    </ClientesLayout>
+  );
+}
+
 function DetalleClienteContenido() {
   const params = useParams();
   const id = Array.isArray(params?.id) ? params.id[0] : params?.id;
@@ -30,55 +53,17 @@ function DetalleClienteContenido() {
 
   const [permisos, setPermisos] = useState([]);
   const [cliente, setCliente] = useState(null);
+  const [compras, setCompras] = useState({ available: true, items: [], message: "" });
   const [cargando, setCargando] = useState(true);
   const [errorCarga, setErrorCarga] = useState("");
   const [noEncontrado, setNoEncontrado] = useState(false);
-
-  const [compras, setCompras] = useState([]);
-  const [cargandoCompras, setCargandoCompras] = useState(true);
-  const [avisoCompras, setAvisoCompras] = useState("");
-  const [errorCompras, setErrorCompras] = useState("");
-
-  const [guardandoCredito, setGuardandoCredito] = useState(false);
-  const [dandoBaja, setDandoBaja] = useState(false);
-  const [mensajeAccion, setMensajeAccion] = useState("");
-  const [errorAccion, setErrorAccion] = useState("");
   const [recargaTrigger, setRecargaTrigger] = useState(0);
 
-  const cargarCompras = useCallback(async (clientId, esCancelado = () => false) => {
-    try {
-      const resultado = await obtenerComprasDelCliente(clientId);
-      if (esCancelado()) return;
-
-      if (!resultado?.available) {
-        setCompras([]);
-        setAvisoCompras(
-          resultado?.message ||
-            "El historial de compras aún no está disponible porque el endpoint de Ventas no está habilitado.",
-        );
-        return;
-      }
-      setCompras(Array.isArray(resultado.items) ? resultado.items : []);
-    } catch (err) {
-      if (esCancelado()) return;
-      setCompras([]);
-      if (err instanceof ServiceError) {
-        if (err.kind === "not_found" || err.status === 404 || err.status === 501) {
-          setAvisoCompras(
-            "El historial de compras no está disponible en este momento.",
-          );
-        } else {
-          setErrorCompras(err.message);
-        }
-      } else {
-        setErrorCompras("No fue posible consultar el historial de compras.");
-      }
-    } finally {
-      if (!esCancelado()) {
-        setCargandoCompras(false);
-      }
-    }
-  }, []);
+  const [nuevoEstatus, setNuevoEstatus] = useState("ACTIVE");
+  const [actualizandoCredito, setActualizandoCredito] = useState(false);
+  const [eliminando, setEliminando] = useState(false);
+  const [mensajeEstado, setMensajeEstado] = useState("");
+  const [errorAccion, setErrorAccion] = useState("");
 
   useEffect(() => {
     let cancelado = false;
@@ -88,25 +73,23 @@ function DetalleClienteContenido() {
         if (cancelado) return;
         setNoEncontrado(true);
         setCargando(false);
-        setCargandoCompras(false);
       });
       return () => {
         cancelado = true;
       };
     }
 
-    obtenerCliente(id)
-      .then(async (res) => {
+    Promise.all([obtenerCliente(id), obtenerComprasDelCliente(id)])
+      .then(([dataCliente, dataCompras]) => {
         if (cancelado) return;
-        setCliente(res);
+        setCliente(dataCliente);
+        setNuevoEstatus(dataCliente.creditStatus ?? "ACTIVE");
+        setCompras(dataCompras);
         setErrorCarga("");
         setNoEncontrado(false);
-        setCargando(false);
-        await cargarCompras(id, () => cancelado);
       })
       .catch((err) => {
         if (cancelado) return;
-        setCargandoCompras(false);
         if (err instanceof ServiceError) {
           if (err.kind === "not_found" || err.status === 404) {
             setNoEncontrado(true);
@@ -116,20 +99,21 @@ function DetalleClienteContenido() {
         } else {
           setErrorCarga("No fue posible cargar el expediente del cliente.");
         }
-        setCargando(false);
+      })
+      .finally(() => {
+        if (!cancelado) {
+          setCargando(false);
+        }
       });
 
     return () => {
       cancelado = true;
     };
-  }, [id, recargaTrigger, cargarCompras]);
+  }, [id, recargaTrigger]);
 
   const cargarExpediente = useCallback(() => {
     setCargando(true);
-    setCargandoCompras(true);
     setErrorCarga("");
-    setAvisoCompras("");
-    setErrorCompras("");
     setNoEncontrado(false);
     setRecargaTrigger((n) => n + 1);
   }, []);
@@ -137,34 +121,21 @@ function DetalleClienteContenido() {
   const puedeEditar = permisos.includes("CLIENTS:UPDATE");
   const puedeEliminar = permisos.includes("CLIENTS:DELETE");
 
-  const formatearMoneda = (monto) => {
-    const valor = Number(monto ?? 0);
-    return new Intl.NumberFormat("es-MX", {
-      style: "currency",
-      currency: "MXN",
-    }).format(Number.isNaN(valor) ? 0 : valor);
-  };
+  const handleActualizarCredito = async (e) => {
+    e.preventDefault();
+    if (!cliente) return;
 
-  const formatearTelefono = (tel) => {
-    if (!tel) return "—";
-    const digits = tel.replace(/\D/g, "");
-    if (digits.length !== 10) return tel;
-    return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
-  };
-
-  const handleCambioCredito = async (nuevoEstatus) => {
-    if (!cliente || nuevoEstatus === cliente.creditStatus) return;
-    setGuardandoCredito(true);
-    setMensajeAccion("");
+    setActualizandoCredito(true);
     setErrorAccion("");
+    setMensajeEstado("");
 
     try {
       const actualizado = await actualizarEstatusCredito(cliente.id, nuevoEstatus);
       setCliente(actualizado);
-      setMensajeAccion(
+      setNuevoEstatus(actualizado.creditStatus);
+      setMensajeEstado(
         `Estatus crediticio actualizado a "${CREDIT_STATUS_LABELS[actualizado.creditStatus] ?? actualizado.creditStatus}".`,
       );
-      router.refresh();
     } catch (err) {
       if (err instanceof ServiceError) {
         setErrorAccion(err.message);
@@ -172,69 +143,55 @@ function DetalleClienteContenido() {
         setErrorAccion("No fue posible actualizar el estatus crediticio.");
       }
     } finally {
-      setGuardandoCredito(false);
+      setActualizandoCredito(false);
     }
   };
 
-  const handleBajaCliente = async () => {
+  const handleDarDeBaja = async () => {
     if (!cliente) return;
     const confirmado = window.confirm(
       `¿Confirmas dar de baja al cliente "${cliente.fullName}"?`,
     );
     if (!confirmado) return;
 
-    setDandoBaja(true);
-    setMensajeAccion("");
+    setEliminando(true);
     setErrorAccion("");
-
     try {
       await darDeBajaCliente(cliente.id);
-      const refrescado = await obtenerCliente(cliente.id);
-      setCliente(refrescado);
-      setMensajeAccion("El cliente fue dado de baja correctamente.");
+      router.push("/clientes");
       router.refresh();
     } catch (err) {
       if (err instanceof ServiceError) {
-        if (err.kind === "not_found" || err.status === 404) {
-          router.push("/clientes");
-          router.refresh();
-          return;
-        }
         setErrorAccion(err.message);
       } else {
         setErrorAccion("No fue posible dar de baja al cliente.");
       }
-    } finally {
-      setDandoBaja(false);
+      setEliminando(false);
     }
   };
 
-  const migaNombre = cliente?.fullName || cliente?.firstName || id || "Detalle";
+  const tituloMiga = cliente?.fullName || cliente?.firstName || id || "Expediente";
 
   return (
-    <ClientesLayout
-      migas={[migaNombre]}
-      onPermisosChange={setPermisos}
-    >
+    <ClientesLayout migas={[tituloMiga]} onPermisosChange={setPermisos}>
       {cargando ? (
-        <div className="p-12 text-center">
+        <div role="status" className="p-10 text-center">
           <div className="w-8 h-8 mx-auto mb-3 border-4 border-gray-200 border-t-[#8C2E2E] rounded-full animate-spin" />
           <p className="text-sm text-gray-500">Cargando expediente del cliente...</p>
         </div>
       ) : noEncontrado || !cliente ? (
         <div
           role="alert"
-          className="max-w-md mx-auto my-12 bg-white border border-gray-200 rounded-xl p-8 text-center shadow-sm"
+          className="w-full max-w-md mx-auto my-10 bg-white border border-gray-200 rounded-xl p-6 sm:p-8 text-center shadow-sm"
         >
           <h1 className="text-lg font-bold text-gray-900 mb-1">Cliente no encontrado</h1>
-          <p className="text-sm text-gray-600 mb-6">
-            No se encontró ningún expediente con el identificador{" "}
-            <span className="font-mono font-semibold">{id}</span>.
+          <p className="text-sm text-gray-600 mb-6 break-words">
+            El expediente <span className="font-mono font-semibold">{id}</span> no existe o fue removido.
           </p>
           <button
             type="button"
             onClick={() => router.push("/clientes")}
-            className="px-4 py-2 bg-[#8C2E2E] text-white text-sm font-medium rounded-md hover:bg-[#732525]"
+            className="w-full sm:w-auto min-h-[44px] sm:min-h-[38px] px-4 py-2 bg-[#8C2E2E] text-white text-sm font-medium rounded-md hover:bg-[#732525]"
           >
             Volver al listado
           </button>
@@ -242,84 +199,82 @@ function DetalleClienteContenido() {
       ) : errorCarga ? (
         <div
           role="alert"
-          className="max-w-md mx-auto my-12 bg-white border border-gray-200 rounded-xl p-8 text-center shadow-sm"
+          className="w-full max-w-md mx-auto my-10 bg-white border border-gray-200 rounded-xl p-6 sm:p-8 text-center shadow-sm"
         >
           <h1 className="text-lg font-bold text-red-700 mb-1">Error al cargar el expediente</h1>
-          <p className="text-sm text-gray-600 mb-6">{errorCarga}</p>
+          <p className="text-sm text-gray-600 mb-6 break-words">{errorCarga}</p>
           <button
             type="button"
             onClick={cargarExpediente}
-            className="px-4 py-2 bg-[#8C2E2E] text-white text-sm font-medium rounded-md hover:bg-[#732525]"
+            className="w-full sm:w-auto min-h-[44px] sm:min-h-[38px] px-4 py-2 bg-[#8C2E2E] text-white text-sm font-medium rounded-md hover:bg-[#732525]"
           >
             Reintentar
           </button>
         </div>
       ) : (
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-2xl font-bold text-gray-900">{cliente.fullName}</h1>
-                <span className="px-2.5 py-0.5 text-xs font-mono bg-gray-200 text-gray-700 rounded-full">
-                  {cliente.id}
+        <div className="space-y-6 min-w-0">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                <h1 className="text-xl sm:text-2xl font-bold text-gray-900 break-words">
+                  {cliente.fullName}
+                </h1>
+                <span
+                  className={`px-2.5 py-0.5 rounded-full border text-xs font-medium shrink-0 ${
+                    TYPE_BADGE_STYLES[cliente.clientType] ??
+                    "bg-gray-100 text-gray-700 border-gray-200"
+                  }`}
+                >
+                  {CLIENT_TYPE_LABELS[cliente.clientType] ?? cliente.clientType}
                 </span>
                 <span
-                  className={`px-2.5 py-0.5 text-xs font-medium rounded-full border ${
+                  className={`px-2.5 py-0.5 rounded-full border text-xs font-medium shrink-0 ${
                     CREDIT_BADGE_STYLES[cliente.creditStatus] ??
                     "bg-gray-100 text-gray-700 border-gray-200"
                   }`}
                 >
                   {CREDIT_STATUS_LABELS[cliente.creditStatus] ?? cliente.creditStatus}
                 </span>
-                <span
-                  className={`px-2.5 py-0.5 text-xs font-medium rounded-full border ${
-                    cliente.isActive !== false
-                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                      : "bg-gray-100 text-gray-600 border-gray-300"
-                  }`}
-                >
-                  {cliente.isActive !== false ? "Activo" : "Inactivo"}
-                </span>
               </div>
-              <p className="text-sm text-gray-500 mt-0.5">
-                Expediente único registrado el {formatLocalDateTime(cliente.createdAt)}
+              <p className="text-xs sm:text-sm text-gray-500 font-mono break-all">
+                RFC: {cliente.rfc} · ID: {cliente.id}
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 shrink-0">
               <Link
                 href="/clientes"
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
+                className="w-full sm:w-auto min-h-[44px] sm:min-h-[36px] inline-flex items-center justify-center px-3.5 py-2 text-xs sm:text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
               >
                 Volver al listado
               </Link>
               {puedeEditar && (
                 <Link
                   href={`/clientes/${cliente.id}/editar`}
-                  className="px-4 py-2 text-sm font-medium text-white bg-[#8C2E2E] rounded-md hover:bg-[#732525]"
+                  className="w-full sm:w-auto min-h-[44px] sm:min-h-[36px] inline-flex items-center justify-center px-4 py-2 text-xs sm:text-sm font-medium text-white bg-[#8C2E2E] rounded-md hover:bg-[#732525]"
                 >
-                  Editar datos
+                  Editar expediente
                 </Link>
               )}
               {puedeEliminar && cliente.isActive !== false && (
                 <button
                   type="button"
-                  onClick={handleBajaCliente}
-                  disabled={dandoBaja}
-                  className="px-4 py-2 text-sm font-medium text-white bg-red-700 rounded-md hover:bg-red-800 disabled:opacity-50"
+                  disabled={eliminando}
+                  onClick={handleDarDeBaja}
+                  className="w-full sm:w-auto min-h-[44px] sm:min-h-[36px] inline-flex items-center justify-center px-4 py-2 text-xs sm:text-sm font-medium text-red-700 bg-red-50 border border-red-200 rounded-md hover:bg-red-100 disabled:opacity-50"
                 >
-                  {dandoBaja ? "Dando de baja..." : "Dar de baja"}
+                  {eliminando ? "Dando de baja..." : "Dar de baja"}
                 </button>
               )}
             </div>
           </div>
 
-          {mensajeAccion && (
+          {mensajeEstado && (
             <div
               role="status"
               className="p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-sm text-emerald-800"
             >
-              {mensajeAccion}
+              {mensajeEstado}
             </div>
           )}
 
@@ -332,138 +287,134 @@ function DetalleClienteContenido() {
             </div>
           )}
 
-          <section
-            aria-labelledby="titulo-datos-fiscales"
-            className="bg-white rounded-xl border border-gray-200 shadow-sm p-6"
-          >
-            <h2
-              id="titulo-datos-fiscales"
-              className="text-base font-bold text-gray-900 pb-3 mb-4 border-b border-gray-100"
-            >
-              Datos fiscales, contacto y crédito
-            </h2>
-
-            <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-sm">
-              <div>
-                <dt className="text-xs font-medium text-gray-500 uppercase">RFC</dt>
-                <dd className="mt-1 font-mono font-semibold text-gray-900">{cliente.rfc}</dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium text-gray-500 uppercase">Tipo de cliente</dt>
-                <dd className="mt-1 text-gray-800">
-                  {CLIENT_TYPE_LABELS[cliente.clientType] ??
-                    (cliente.rfc?.length === 12 ? "Persona Moral" : "Persona Física")}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium text-gray-500 uppercase">Teléfono</dt>
-                <dd className="mt-1 font-mono text-gray-800">
-                  {formatearTelefono(cliente.phone)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium text-gray-500 uppercase">Correo electrónico</dt>
-                <dd className="mt-1 text-gray-800 break-all">{cliente.email || "—"}</dd>
-              </div>
-              <div className="sm:col-span-2">
-                <dt className="text-xs font-medium text-gray-500 uppercase">Domicilio</dt>
-                <dd className="mt-1 text-gray-800">{cliente.address || "No registrado"}</dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium text-gray-500 uppercase">
-                  Última actualización
-                </dt>
-                <dd className="mt-1 font-mono text-xs text-gray-700">
-                  {formatLocalDateTime(cliente.updatedAt)}
-                </dd>
-              </div>
-              <div>
-                <label
-                  htmlFor="detalle-estatus-credito"
-                  className="block text-xs font-medium text-gray-500 uppercase"
-                >
-                  Estatus crediticio
-                </label>
-                {puedeEditar ? (
-                  <select
-                    id="detalle-estatus-credito"
-                    value={cliente.creditStatus}
-                    disabled={guardandoCredito}
-                    onChange={(e) => handleCambioCredito(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#8C2E2E]"
-                  >
-                    <option value="ACTIVE">{CREDIT_STATUS_LABELS.ACTIVE}</option>
-                    <option value="SUSPENDED">{CREDIT_STATUS_LABELS.SUSPENDED}</option>
-                    <option value="DELINQUENT">{CREDIT_STATUS_LABELS.DELINQUENT}</option>
-                  </select>
-                ) : (
-                  <dd className="mt-1 font-medium text-gray-800">
-                    {CREDIT_STATUS_LABELS[cliente.creditStatus] ?? cliente.creditStatus}
-                  </dd>
-                )}
-              </div>
-            </dl>
-          </section>
-
-          <section
-            aria-labelledby="titulo-historial-compras"
-            className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden"
-          >
-            <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
-              <h2 id="titulo-historial-compras" className="text-base font-bold text-gray-900">
-                Historial de compras
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+            <section className="lg:col-span-2 min-w-0 bg-white rounded-xl border border-gray-200 shadow-sm p-4 sm:p-6">
+              <h2 className="text-base font-bold text-gray-900 pb-3 mb-4 border-b border-gray-100">
+                Datos fiscales y de contacto
               </h2>
-              {!cargandoCompras && !avisoCompras && !errorCompras && (
-                <span className="text-xs font-medium text-gray-500">
-                  {compras.length} {compras.length === 1 ? "registro" : "registros"}
-                </span>
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                <div className="min-w-0">
+                  <dt className="text-xs text-gray-500 mb-0.5">Nombre o denominación</dt>
+                  <dd className="font-semibold text-gray-900 break-words">
+                    {cliente.fullName}
+                  </dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-xs text-gray-500 mb-0.5">RFC</dt>
+                  <dd className="font-mono font-semibold text-gray-900">{cliente.rfc}</dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-xs text-gray-500 mb-0.5">Teléfono</dt>
+                  <dd className="font-mono text-gray-800">{cliente.phone || "—"}</dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-xs text-gray-500 mb-0.5">Correo electrónico</dt>
+                  <dd className="text-gray-800 break-all">{cliente.email || "—"}</dd>
+                </div>
+                <div className="sm:col-span-2 min-w-0">
+                  <dt className="text-xs text-gray-500 mb-0.5">Domicilio</dt>
+                  <dd className="text-gray-800 break-words">{cliente.address || "—"}</dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-xs text-gray-500 mb-0.5">Fecha de alta</dt>
+                  <dd className="font-mono text-xs text-gray-700">
+                    {formatLocalDateTime(cliente.createdAt)}
+                  </dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-xs text-gray-500 mb-0.5">Última actualización</dt>
+                  <dd className="font-mono text-xs text-gray-700">
+                    {formatLocalDateTime(cliente.updatedAt)}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+
+            <section className="min-w-0 bg-white rounded-xl border border-gray-200 shadow-sm p-4 sm:p-6">
+              <h2 className="text-base font-bold text-gray-900 pb-3 mb-4 border-b border-gray-100">
+                Estatus crediticio
+              </h2>
+              <p className="text-xs text-gray-500 mb-4">
+                Estado actual:{" "}
+                <strong className="text-gray-900">
+                  {CREDIT_STATUS_LABELS[cliente.creditStatus] ?? cliente.creditStatus}
+                </strong>
+              </p>
+
+              {puedeEditar ? (
+                <form onSubmit={handleActualizarCredito} className="space-y-4">
+                  <div>
+                    <label
+                      htmlFor="estatus-credito-select"
+                      className="block text-xs font-medium text-gray-700 mb-1.5"
+                    >
+                      Cambiar estatus de crédito
+                    </label>
+                    <select
+                      id="estatus-credito-select"
+                      value={nuevoEstatus}
+                      disabled={actualizandoCredito}
+                      onChange={(e) => setNuevoEstatus(e.target.value)}
+                      className="w-full min-h-[44px] sm:min-h-[38px] rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#8C2E2E]"
+                    >
+                      <option value="ACTIVE">{CREDIT_STATUS_LABELS.ACTIVE}</option>
+                      <option value="SUSPENDED">{CREDIT_STATUS_LABELS.SUSPENDED}</option>
+                      <option value="DELINQUENT">{CREDIT_STATUS_LABELS.DELINQUENT}</option>
+                    </select>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={actualizandoCredito || nuevoEstatus === cliente.creditStatus}
+                    className="w-full min-h-[44px] sm:min-h-[38px] px-4 py-2 text-xs sm:text-sm font-medium text-white bg-[#8C2E2E] rounded-md hover:bg-[#732525] disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {actualizandoCredito ? "Actualizando..." : "Actualizar crédito"}
+                  </button>
+                </form>
+              ) : (
+                <p className="text-xs text-gray-500 bg-gray-50 p-3 rounded-md">
+                  No cuentas con permiso para modificar el estatus crediticio.
+                </p>
               )}
+            </section>
+          </div>
+
+          <section className="min-w-0 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+            <div className="p-4 sm:p-6 border-b border-gray-100">
+              <h2 className="text-base font-bold text-gray-900">Historial de compras</h2>
             </div>
 
-            {cargandoCompras ? (
-              <div className="p-8 text-center text-sm text-gray-500">
-                Consultando historial de compras...
+            {!compras.available ? (
+              <div className="p-6 sm:p-8 text-center text-sm text-gray-500">
+                {compras.message ||
+                  "El historial de compras no está disponible en este momento."}
               </div>
-            ) : avisoCompras ? (
-              <div className="p-8 text-center text-sm text-gray-500">
-                {avisoCompras}
-              </div>
-            ) : errorCompras ? (
-              <div
-                role="alert"
-                className="p-8 text-center text-sm text-red-700"
-              >
-                {errorCompras}
-              </div>
-            ) : compras.length === 0 ? (
-              <div className="p-8 text-center text-sm text-gray-500">
-                Este cliente no tiene compras registradas.
+            ) : compras.items.length === 0 ? (
+              <div className="p-6 sm:p-8 text-center text-sm text-gray-500">
+                Este cliente aún no registra compras en el sistema.
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-200 text-sm">
-                  <thead className="bg-gray-50">
+              <div className="overflow-x-auto w-full">
+                <table className="w-full text-left border-collapse text-sm whitespace-nowrap">
+                  <thead className="bg-gray-50 text-gray-600 text-xs uppercase border-b border-gray-200">
                     <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Compra</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Fecha</th>
-                      <th className="px-6 py-3 text-right text-xs font-medium uppercase text-gray-500">Total</th>
+                      <th className="py-3 px-4 font-semibold">Folio</th>
+                      <th className="py-3 px-4 font-semibold">Fecha</th>
+                      <th className="py-3 px-4 font-semibold">Estatus</th>
+                      <th className="py-3 px-4 font-semibold text-right">Total</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100 bg-white">
-                    {compras.map((compra, index) => (
-                      <tr key={compra.id ?? compra.saleId ?? index}>
-                        <td className="px-6 py-3 font-mono text-gray-900">
-                          {compra.id ?? compra.saleId ?? `#${index + 1}`}
+                  <tbody className="divide-y divide-gray-200">
+                    {compras.items.map((venta) => (
+                      <tr key={venta.id} className="hover:bg-gray-50/70">
+                        <td className="py-3 px-4 font-mono text-xs font-semibold text-gray-900">
+                          {venta.folio}
                         </td>
-                        <td className="px-6 py-3 text-gray-700">
-                          {formatLocalDateTime(
-                            compra.createdAt ?? compra.date ?? compra.purchaseDate,
-                          )}
+                        <td className="py-3 px-4 font-mono text-xs text-gray-600">
+                          {formatLocalDateTime(venta.createdAt)}
                         </td>
-                        <td className="px-6 py-3 text-right font-semibold text-gray-900">
-                          {formatearMoneda(
-                            compra.total ?? compra.totalAmount ?? compra.amount,
-                          )}
+                        <td className="py-3 px-4 text-xs text-gray-700">{venta.status}</td>
+                        <td className="py-3 px-4 font-mono text-xs font-semibold text-gray-900 text-right">
+                          {formatearMoneda(venta.total)}
                         </td>
                       </tr>
                     ))}
@@ -480,13 +431,7 @@ function DetalleClienteContenido() {
 
 export default function DetalleClientePage() {
   return (
-    <Suspense
-      fallback={
-        <div className="p-12 text-center text-sm text-gray-500">
-          Cargando expediente del cliente...
-        </div>
-      }
-    >
+    <Suspense fallback={<FallbackDetalleCliente />}>
       <DetalleClienteContenido />
     </Suspense>
   );

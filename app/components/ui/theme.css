@@ -2,8 +2,8 @@
  * Tema claro/oscuro del sistema de diseño.
  *
  * Los componentes de app/components usan estas variables con el valor claro como respaldo
- * (por ejemplo: bg-[var(--ui-surface,#fff)]). Donde NO exista la clase .ui-theme, todo se ve igual
- * que antes. Los módulos que quieran modo oscuro envuelven sus pantallas con AppShell themed.
+ * (por ejemplo: bg-[var(--ui-surface,#fff)]). Con AppShell `themed` por defecto, las vistas
+ * siguen automáticamente la preferencia claro/oscuro del dispositivo (`prefers-color-scheme`).
  */
 .ui-theme {
   --ui-bg: #f5f3f0;
@@ -16,9 +16,9 @@
   --ui-text: #111111;
   --ui-text-2: #2b2b2b;
   --ui-muted: #6f6f6f;
-  --ui-accent: #922f2f;
-  --ui-primary: #922f2f;
-  --ui-primary-hover: #7a2525;
+  --ui-accent: #8c2e2e;
+  --ui-primary: #8c2e2e;
+  --ui-primary-hover: #732525;
   --ui-error: #b42318;
   --ui-chip: #ececec;
   --ui-chip-hover: #dedede;
@@ -43,7 +43,7 @@
   --ui-info-chip-text: #1d4e89;
   --ui-danger-chip: #fbe0dd;
   --ui-danger-chip-text: #7a1b12;
-  --ui-bar: #922f2f;
+  --ui-bar: #8c2e2e;
   --ui-bar-track: #e4e2df;
   color-scheme: light;
 }
@@ -61,8 +61,8 @@
     --ui-text-2: #d3d0da;
     --ui-muted: #a8a4b1;
     --ui-accent: #e8938f;
-    --ui-primary: #b23c3c;
-    --ui-primary-hover: #c44a4a;
+    --ui-primary: #8c2e2e;
+    --ui-primary-hover: #a63838;
     --ui-error: #ff9087;
     --ui-chip: #36343d;
     --ui-chip-hover: #43414b;

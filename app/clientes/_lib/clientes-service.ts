@@ -24,6 +24,32 @@ import {
 
 export { ServiceError } from "./types";
 
+type ClientePayloadInput = CreateClienteInput | UpdateClienteInput;
+
+function buildClienteWritePayload(input: ClientePayloadInput) {
+  const clientType: ClientTypeApi = input.clientType;
+  const firstName = input.firstName.trim();
+  const lastName =
+    clientType === "CORPORATE" ? null : (input.lastName ?? "").trim() || null;
+  const name = buildClientFullName({
+    clientType,
+    firstName,
+    lastName: lastName ?? "",
+  });
+
+  return {
+    name,
+    rfc: normalizeRfc(input.rfc),
+    firstName,
+    lastName,
+    email: input.email.trim(),
+    phone: input.phone.trim(),
+    clientType,
+    creditStatus: input.creditStatus ?? "ACTIVE",
+    address: (input.address ?? "").trim() || null,
+  };
+}
+
 function toCamelCaseKey(key: string): string {
   const cleaned = key.includes(".") ? key.split(".").pop() ?? key : key;
   return cleaned.charAt(0).toLowerCase() + cleaned.slice(1);
@@ -157,19 +183,8 @@ export async function obtenerCliente(id: string): Promise<Cliente> {
 
 export async function crearCliente(input: CreateClienteInput): Promise<Cliente> {
   return wrap(async () => {
-    const clientType = input.clientType;
-    const created = await apiCreateClient({
-      rfc: normalizeRfc(input.rfc),
-      firstName: input.firstName.trim(),
-      lastName:
-        clientType === "CORPORATE" ? null : (input.lastName ?? "").trim() || null,
-      email: input.email.trim(),
-      phone: input.phone.trim(),
-      clientType,
-      creditStatus: input.creditStatus ?? "ACTIVE",
-      address: (input.address ?? "").trim() || null,
-    });
-
+    const payload = buildClienteWritePayload(input);
+    const created = await apiCreateClient(payload);
     return toCliente(created);
   });
 }
@@ -179,19 +194,8 @@ export async function actualizarCliente(
   input: UpdateClienteInput,
 ): Promise<Cliente> {
   return wrap(async () => {
-    const clientType = input.clientType;
-    const updated = await apiUpdateClient(id, {
-      rfc: normalizeRfc(input.rfc),
-      firstName: input.firstName.trim(),
-      lastName:
-        clientType === "CORPORATE" ? null : (input.lastName ?? "").trim() || null,
-      email: input.email.trim(),
-      phone: input.phone.trim(),
-      clientType,
-      creditStatus: input.creditStatus,
-      address: (input.address ?? "").trim() || null,
-    });
-
+    const payload = buildClienteWritePayload(input);
+    const updated = await apiUpdateClient(id, payload);
     return toCliente(updated);
   });
 }

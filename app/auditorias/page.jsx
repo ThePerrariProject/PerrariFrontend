@@ -25,15 +25,18 @@ const DICCIONARIO_MODULOS = {
 const DICCIONARIO_ACCIONES = {
   INSERT: {
     etiqueta: "Alta",
-    clase: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    clase:
+      "bg-[var(--ui-success-chip,#e3f2e8)] dark:bg-[#18392a] text-[var(--ui-success-chip-text,#1b5a34)] dark:text-[#a4e2bf] border-[var(--ui-success-border,#2e7d4f)] dark:border-[#4fb97e]",
   },
   UPDATE: {
     etiqueta: "Edición",
-    clase: "bg-amber-50 text-amber-700 border-amber-200",
+    clase:
+      "bg-[var(--ui-warning-chip,#fdf0d0)] dark:bg-[#3e3213] text-[var(--ui-warning-chip-text,#6b4a00)] dark:text-[#f3d68e] border-[var(--ui-warning-border,#b7791f)] dark:border-[#d9a23a]",
   },
   DELETE: {
     etiqueta: "Baja",
-    clase: "bg-red-50 text-red-700 border-red-200",
+    clase:
+      "bg-[var(--ui-danger-chip,#fbe0dd)] dark:bg-[#46201e] text-[var(--ui-danger-chip-text,#7a1b12)] dark:text-[#ffc3bd] border-[var(--ui-error-border,#b42318)] dark:border-[#f0766c]",
   },
 };
 
@@ -93,7 +96,7 @@ function tienePermisoPersonal(roles = []) {
 function AuditoriasContenido({ filtrosIniciales }) {
   const router = useRouter();
 
-  const [modoVista, setModoVista] = useState("normal"); // "normal" | "sin_permiso"
+  const [modoVista, setModoVista] = useState("normal");
   const [authChecked, setAuthChecked] = useState(false);
   const [canReadAudit, setCanReadAudit] = useState(true);
   const [canViewPersonal, setCanViewPersonal] = useState(false);
@@ -103,7 +106,6 @@ function AuditoriasContenido({ filtrosIniciales }) {
   const [errorDetalle, setErrorDetalle] = useState("");
   const [copiado, setCopiado] = useState(false);
 
-  // Campos del formulario de filtros
   const [filtroModule, setFiltroModule] = useState(filtrosIniciales.tableName);
   const [filtroAction, setFiltroAction] = useState(filtrosIniciales.action);
   const [filtroUsuarioId, setFiltroUsuarioId] = useState(filtrosIniciales.userId);
@@ -111,10 +113,8 @@ function AuditoriasContenido({ filtrosIniciales }) {
   const [fechaDesde, setFechaDesde] = useState(filtrosIniciales.fromDate);
   const [fechaHasta, setFechaHasta] = useState(filtrosIniciales.toDate);
 
-  // Filtros activos enviados al backend
   const [filtrosAplicados, setFiltrosAplicados] = useState(filtrosIniciales);
 
-  // Datos y estados de consulta
   const [registros, setRegistros] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(filtrosIniciales.page);
@@ -298,409 +298,432 @@ function AuditoriasContenido({ filtrosIniciales }) {
     : [];
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] text-gray-800 font-sans">
-      {/* Barra de navegación superior */}
-      <header
-        style={{ backgroundColor: "#8C2E2E" }}
-        className="text-white border-b border-[#732525] px-6 sm:px-8 py-3 flex items-center justify-between"
-      >
-        <nav className="flex items-center space-x-6 sm:space-x-8 text-sm font-medium">
-          <Link href="/menu_modulos" className="text-red-100 hover:text-white transition">
-            Inicio
-          </Link>
-          {canReadAudit && (
-            <span className="text-white font-semibold border-b-2 border-white pb-1">
-              Auditorías
-            </span>
-          )}
-        </nav>
-        <button
-          type="button"
-          onClick={() => router.push("/menu_modulos")}
-          className="px-3 py-1 bg-[#732525] text-white text-xs rounded-md hover:bg-black/30"
-        >
-          Volver al menú
-        </button>
-      </header>
-
-      <main className="max-w-7xl mx-auto px-4 sm:px-8 py-6">
-        {/* Migas de pan + Selector rápido de prueba para QA */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-          <nav aria-label="Breadcrumb" className="text-xs text-gray-400">
-            <ol className="flex items-center space-x-1.5">
-              <li>
-                <Link href="/" className="hover:text-gray-600 underline">Inicio</Link>
-              </li>
-              <li>/</li>
-              <li>
-                <Link href="/menu_modulos" className="hover:text-gray-600 underline">Elección</Link>
-              </li>
-              <li>/</li>
-              <li className="text-gray-500 font-medium">Auditorías</li>
-            </ol>
-          </nav>
-
-          {/* Interruptor auxiliar para probar la pantalla de acceso restringido */}
-          <div className="flex items-center gap-2 text-xs bg-white px-3 py-1.5 rounded-md border border-gray-200 shadow-xs">
-            <span className="text-gray-500">Vista:</span>
-            <button
-              type="button"
-              disabled={!canReadAudit}
-              onClick={() => setModoVista("normal")}
-              className={`px-2 py-0.5 rounded ${
-                modoVista === "normal" && canReadAudit
-                  ? "bg-gray-800 text-white font-medium"
-                  : "text-gray-600 hover:bg-gray-100 disabled:opacity-40"
-              }`}
-            >
-              Historial
-            </button>
-            <button
-              type="button"
-              onClick={() => setModoVista("sin_permiso")}
-              className={`px-2 py-0.5 rounded ${
-                mostrarSinPermiso
-                  ? "bg-gray-800 text-white font-medium"
-                  : "text-gray-600 hover:bg-gray-100"
-              }`}
-            >
-              Sin permiso
-            </button>
-          </div>
-        </div>
-
-        {/* Título de la pantalla */}
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold text-gray-900">Bitácora de Auditorías</h1>
-          <p className="text-sm text-gray-500 mt-0.5">
-            Consulta de solo lectura de movimientos del sistema, responsables y cambios de valores.
-          </p>
-        </div>
-
-        {/* ESTADO DE ACCESO RESTRINGIDO */}
-        {mostrarSinPermiso ? (
-          <div className="max-w-md mx-auto my-16 bg-white border border-gray-200 rounded-xl p-8 text-center shadow-sm">
-            <div className="w-12 h-12 mx-auto mb-4 rounded-full bg-red-50 text-[#8C2E2E] flex items-center justify-center font-bold text-xl">
-              !
-            </div>
-            <h2 className="text-lg font-semibold text-gray-900 mb-1">Sin permiso</h2>
-            <p className="text-sm text-gray-600 mb-6">
-              {errorConsulta?.code === "forbidden"
-                ? errorConsulta.message
-                : "No tiene permiso (AUDIT:READ) para ver esta sección."}
-            </p>
-            <button
-              type="button"
-              onClick={() => router.push("/menu_modulos")}
-              className="px-4 py-2 bg-[#8C2E2E] text-white text-sm font-medium rounded-md hover:bg-[#732525]"
-            >
-              Volver al menú de módulos
-            </button>
-          </div>
-        ) : (
-          <>
-            {/* BARRA DE FILTROS */}
-            <section className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm mb-6">
-              <form
-                onSubmit={manejarBuscar}
-                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+    <div className="w-full min-w-0 text-[var(--ui-text-2,#2b2b2b)] dark:text-[#d3d0da]">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 min-w-0">
+        <nav aria-label="Breadcrumb" className="text-xs text-[var(--ui-muted,#6f6f6f)] dark:text-[#a8a4b1]">
+          <ol className="flex flex-wrap items-center gap-1.5">
+            <li>
+              <Link
+                href="/"
+                className="hover:text-[var(--ui-text,#111111)] dark:hover:text-[#f2f0f5] underline"
               >
-                <label className="text-xs font-medium text-gray-600">
-                  Módulo
-                  <select
-                    value={filtroModule}
-                    onChange={(e) => setFiltroModule(e.target.value)}
-                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                  >
-                    <option value="">Todos</option>
-                    {Object.entries(DICCIONARIO_MODULOS).map(([value, label]) => (
-                      <option key={value} value={value}>{label}</option>
-                    ))}
-                  </select>
-                </label>
+                Inicio
+              </Link>
+            </li>
+            <li>/</li>
+            <li>
+              <Link
+                href="/menu_modulos"
+                className="hover:text-[var(--ui-text,#111111)] dark:hover:text-[#f2f0f5] underline"
+              >
+                Elección
+              </Link>
+            </li>
+            <li>/</li>
+            <li className="text-[var(--ui-text,#111111)] dark:text-[#f2f0f5] font-medium">
+              Auditorías
+            </li>
+          </ol>
+        </nav>
 
-                <label className="text-xs font-medium text-gray-600">
-                  Acción
-                  <select
-                    value={filtroAction}
-                    onChange={(e) => setFiltroAction(e.target.value)}
-                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                  >
-                    <option value="">Todas</option>
-                    {Object.entries(DICCIONARIO_ACCIONES).map(([value, { etiqueta }]) => (
-                      <option key={value} value={value}>{etiqueta}</option>
-                    ))}
-                  </select>
-                </label>
+        <div className="flex flex-wrap items-center gap-2 text-xs bg-[var(--ui-surface,#ffffff)] dark:bg-[#222126] px-3 py-1.5 rounded-md border border-[var(--ui-border,#e4e2df)] dark:border-[#3a3841] shadow-xs w-fit">
+          <span className="text-[var(--ui-muted,#6f6f6f)] dark:text-[#a8a4b1]">Vista:</span>
+          <button
+            type="button"
+            disabled={!canReadAudit}
+            onClick={() => setModoVista("normal")}
+            className={`min-h-[44px] sm:min-h-0 px-2.5 py-1 sm:py-0.5 rounded transition ${
+              modoVista === "normal" && canReadAudit
+                ? "bg-[var(--ui-primary,#8c2e2e)] text-white font-medium"
+                : "text-[var(--ui-text-2,#2b2b2b)] dark:text-[#d3d0da] hover:bg-[var(--ui-hover,#f5f3f0)] dark:hover:bg-[#2d2b32] disabled:opacity-40"
+            }`}
+          >
+            Historial
+          </button>
+          <button
+            type="button"
+            onClick={() => setModoVista("sin_permiso")}
+            className={`min-h-[44px] sm:min-h-0 px-2.5 py-1 sm:py-0.5 rounded transition ${
+              mostrarSinPermiso
+                ? "bg-[var(--ui-primary,#8c2e2e)] text-white font-medium"
+                : "text-[var(--ui-text-2,#2b2b2b)] dark:text-[#d3d0da] hover:bg-[var(--ui-hover,#f5f3f0)] dark:hover:bg-[#2d2b32]"
+            }`}
+          >
+            Sin permiso
+          </button>
+        </div>
+      </div>
 
-                <label className="text-xs font-medium text-gray-600">
-                  ID de usuario
-                  <input
-                    value={filtroUsuarioId}
-                    onChange={(e) => setFiltroUsuarioId(e.target.value)}
-                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                    placeholder="UUID o identificador"
-                  />
-                </label>
+      <div className="mb-6">
+        <h1 className="text-xl sm:text-2xl font-bold text-[var(--ui-text,#111111)] dark:text-[#f2f0f5]">
+          Bitácora de Auditorías
+        </h1>
+        <p className="text-sm text-[var(--ui-muted,#6f6f6f)] dark:text-[#a8a4b1] mt-0.5">
+          Consulta de solo lectura de movimientos del sistema, responsables y cambios de valores.
+        </p>
+      </div>
 
-                <label className="text-xs font-medium text-gray-600">
-                  ID de registro
-                  <input
-                    value={filtroRegistroId}
-                    onChange={(e) => setFiltroRegistroId(e.target.value)}
-                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                    placeholder="Identificador del registro"
-                  />
-                </label>
+      {mostrarSinPermiso ? (
+        <div className="max-w-md mx-auto my-12 sm:my-16 bg-[var(--ui-surface,#ffffff)] dark:bg-[#222126] border border-[var(--ui-border,#e4e2df)] dark:border-[#3a3841] rounded-xl p-6 sm:p-8 text-center shadow-sm">
+          <div className="w-12 h-12 mx-auto mb-4 rounded-full bg-[var(--ui-error-bg,#fdeceb)] dark:bg-[#3b1d1b] text-[var(--ui-accent,#8c2e2e)] dark:text-[#e8938f] flex items-center justify-center font-bold text-xl">
+            !
+          </div>
+          <h2 className="text-lg font-semibold text-[var(--ui-text,#111111)] dark:text-[#f2f0f5] mb-1">
+            Sin permiso
+          </h2>
+          <p className="text-sm text-[var(--ui-muted,#6f6f6f)] dark:text-[#a8a4b1] mb-6">
+            {errorConsulta?.code === "forbidden"
+              ? errorConsulta.message
+              : "No tiene permiso (AUDIT:READ) para ver esta sección."}
+          </p>
+          <button
+            type="button"
+            onClick={() => router.push("/menu_modulos")}
+            className="min-h-[44px] px-4 py-2 bg-[var(--ui-primary,#8c2e2e)] text-white text-sm font-medium rounded-md hover:bg-[var(--ui-primary-hover,#732525)] transition"
+          >
+            Volver al menú de módulos
+          </button>
+        </div>
+      ) : (
+        <>
+          <section className="bg-[var(--ui-surface,#ffffff)] dark:bg-[#222126] p-4 sm:p-5 rounded-xl border border-[var(--ui-border,#e4e2df)] dark:border-[#3a3841] shadow-sm mb-6 min-w-0">
+            <form
+              onSubmit={manejarBuscar}
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+            >
+              <label className="text-xs font-medium text-[var(--ui-text-2,#2b2b2b)] dark:text-[#d3d0da] min-w-0">
+                Módulo
+                <select
+                  value={filtroModule}
+                  onChange={(e) => setFiltroModule(e.target.value)}
+                  className="mt-1 block w-full min-h-[44px] sm:min-h-0 rounded-md border border-[var(--ui-border-strong,#d9d9d9)] dark:border-[#4d4b56] bg-[var(--ui-field,#fafafa)] dark:bg-[#1a191e] text-[var(--ui-text,#111111)] dark:text-[#f2f0f5] px-3 py-2 text-sm outline-none focus:border-[var(--ui-accent,#8c2e2e)] focus:ring-2 focus:ring-[var(--ui-accent,#8c2e2e)]/20"
+                >
+                  <option value="">Todos</option>
+                  {Object.entries(DICCIONARIO_MODULOS).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
 
-                <label className="text-xs font-medium text-gray-600">
-                  Desde
-                  <input
-                    type="datetime-local"
-                    value={fechaDesde}
-                    onChange={(e) => setFechaDesde(e.target.value)}
-                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                  />
-                </label>
+              <label className="text-xs font-medium text-[var(--ui-text-2,#2b2b2b)] dark:text-[#d3d0da] min-w-0">
+                Acción
+                <select
+                  value={filtroAction}
+                  onChange={(e) => setFiltroAction(e.target.value)}
+                  className="mt-1 block w-full min-h-[44px] sm:min-h-0 rounded-md border border-[var(--ui-border-strong,#d9d9d9)] dark:border-[#4d4b56] bg-[var(--ui-field,#fafafa)] dark:bg-[#1a191e] text-[var(--ui-text,#111111)] dark:text-[#f2f0f5] px-3 py-2 text-sm outline-none focus:border-[var(--ui-accent,#8c2e2e)] focus:ring-2 focus:ring-[var(--ui-accent,#8c2e2e)]/20"
+                >
+                  <option value="">Todas</option>
+                  {Object.entries(DICCIONARIO_ACCIONES).map(([value, { etiqueta }]) => (
+                    <option key={value} value={value}>
+                      {etiqueta}
+                    </option>
+                  ))}
+                </select>
+              </label>
 
-                <label className="text-xs font-medium text-gray-600">
-                  Hasta
-                  <input
-                    type="datetime-local"
-                    value={fechaHasta}
-                    onChange={(e) => setFechaHasta(e.target.value)}
-                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                  />
-                </label>
+              <label className="text-xs font-medium text-[var(--ui-text-2,#2b2b2b)] dark:text-[#d3d0da] min-w-0">
+                ID de usuario
+                <input
+                  value={filtroUsuarioId}
+                  onChange={(e) => setFiltroUsuarioId(e.target.value)}
+                  className="mt-1 block w-full min-h-[44px] sm:min-h-0 rounded-md border border-[var(--ui-border-strong,#d9d9d9)] dark:border-[#4d4b56] bg-[var(--ui-field,#fafafa)] dark:bg-[#1a191e] text-[var(--ui-text,#111111)] dark:text-[#f2f0f5] px-3 py-2 text-sm outline-none focus:border-[var(--ui-accent,#8c2e2e)] focus:ring-2 focus:ring-[var(--ui-accent,#8c2e2e)]/20"
+                  placeholder="UUID o identificador"
+                />
+              </label>
 
-                <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-3">
-                  <button
-                    type="submit"
-                    className="px-4 py-2 bg-[#8C2E2E] text-white text-sm font-medium rounded-md hover:bg-[#732525]"
-                  >
-                    Buscar
-                  </button>
+              <label className="text-xs font-medium text-[var(--ui-text-2,#2b2b2b)] dark:text-[#d3d0da] min-w-0">
+                ID de registro
+                <input
+                  value={filtroRegistroId}
+                  onChange={(e) => setFiltroRegistroId(e.target.value)}
+                  className="mt-1 block w-full min-h-[44px] sm:min-h-0 rounded-md border border-[var(--ui-border-strong,#d9d9d9)] dark:border-[#4d4b56] bg-[var(--ui-field,#fafafa)] dark:bg-[#1a191e] text-[var(--ui-text,#111111)] dark:text-[#f2f0f5] px-3 py-2 text-sm outline-none focus:border-[var(--ui-accent,#8c2e2e)] focus:ring-2 focus:ring-[var(--ui-accent,#8c2e2e)]/20"
+                  placeholder="Identificador del registro"
+                />
+              </label>
+
+              <label className="text-xs font-medium text-[var(--ui-text-2,#2b2b2b)] dark:text-[#d3d0da] min-w-0">
+                Desde
+                <input
+                  type="datetime-local"
+                  value={fechaDesde}
+                  onChange={(e) => setFechaDesde(e.target.value)}
+                  className="mt-1 block w-full min-h-[44px] sm:min-h-0 rounded-md border border-[var(--ui-border-strong,#d9d9d9)] dark:border-[#4d4b56] bg-[var(--ui-field,#fafafa)] dark:bg-[#1a191e] text-[var(--ui-text,#111111)] dark:text-[#f2f0f5] px-3 py-2 text-sm outline-none focus:border-[var(--ui-accent,#8c2e2e)] focus:ring-2 focus:ring-[var(--ui-accent,#8c2e2e)]/20"
+                />
+              </label>
+
+              <label className="text-xs font-medium text-[var(--ui-text-2,#2b2b2b)] dark:text-[#d3d0da] min-w-0">
+                Hasta
+                <input
+                  type="datetime-local"
+                  value={fechaHasta}
+                  onChange={(e) => setFechaHasta(e.target.value)}
+                  className="mt-1 block w-full min-h-[44px] sm:min-h-0 rounded-md border border-[var(--ui-border-strong,#d9d9d9)] dark:border-[#4d4b56] bg-[var(--ui-field,#fafafa)] dark:bg-[#1a191e] text-[var(--ui-text,#111111)] dark:text-[#f2f0f5] px-3 py-2 text-sm outline-none focus:border-[var(--ui-accent,#8c2e2e)] focus:ring-2 focus:ring-[var(--ui-accent,#8c2e2e)]/20"
+                />
+              </label>
+
+              <div className="flex flex-wrap items-end gap-2 sm:col-span-2 lg:col-span-3">
+                <button
+                  type="submit"
+                  className="min-h-[44px] sm:min-h-0 px-4 py-2 bg-[var(--ui-primary,#8c2e2e)] text-white text-sm font-medium rounded-md hover:bg-[var(--ui-primary-hover,#732525)] transition"
+                >
+                  Buscar
+                </button>
+                <button
+                  type="button"
+                  onClick={limpiarFiltros}
+                  className="min-h-[44px] sm:min-h-0 px-4 py-2 bg-[var(--ui-chip,#ececec)] dark:bg-[#36343d] text-[var(--ui-chip-text,#4a4a4a)] dark:text-[#d8d5de] text-sm font-medium rounded-md hover:bg-[var(--ui-chip-hover,#dedede)] dark:hover:bg-[#43414b] transition"
+                >
+                  Limpiar
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <section className="bg-[var(--ui-surface,#ffffff)] dark:bg-[#222126] rounded-xl border border-[var(--ui-border,#e4e2df)] dark:border-[#3a3841] shadow-sm overflow-hidden min-w-0">
+            {mostrarCargando ? (
+              <div className="p-10 text-center text-sm text-[var(--ui-muted,#6f6f6f)] dark:text-[#a8a4b1]">
+                Cargando auditorías…
+              </div>
+            ) : errorConsulta ? (
+              <div className="p-10 text-center text-sm text-[var(--ui-error,#b42318)] dark:text-[#ff9087]">
+                {errorConsulta.message || "No fue posible cargar las auditorías."}
+              </div>
+            ) : registros.length === 0 ? (
+              <div className="p-10 text-center text-sm text-[var(--ui-muted,#6f6f6f)] dark:text-[#a8a4b1]">
+                Sin registros para los filtros elegidos
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-[var(--ui-border,#e4e2df)] dark:divide-[#3a3841] text-sm">
+                  <thead className="bg-[var(--ui-field,#fafafa)] dark:bg-[#1a191e] text-xs uppercase tracking-wide text-[var(--ui-muted,#6f6f6f)] dark:text-[#a8a4b1]">
+                    <tr>
+                      <th className="px-4 py-3 text-left">Fecha</th>
+                      <th className="px-4 py-3 text-left">Módulo</th>
+                      <th className="px-4 py-3 text-left">Acción</th>
+                      <th className="px-4 py-3 text-left">Usuario</th>
+                      <th className="px-4 py-3 text-left">Registro</th>
+                      <th className="px-4 py-3 text-right">Detalle</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--ui-row-line,#eeeceb)] dark:divide-[#2f2d35]">
+                    {registros.map((registro) => {
+                      const accion = DICCIONARIO_ACCIONES[registro.action] || {
+                        etiqueta: registro.action || "—",
+                        clase:
+                          "bg-[var(--ui-chip,#ececec)] dark:bg-[#36343d] text-[var(--ui-chip-text,#4a4a4a)] dark:text-[#d8d5de] border-[var(--ui-border,#e4e2df)] dark:border-[#3a3841]",
+                      };
+                      return (
+                        <tr
+                          key={registro.id}
+                          className="hover:bg-[var(--ui-hover,#f5f3f0)] dark:hover:bg-[#2d2b32] transition-colors"
+                        >
+                          <td className="px-4 py-3 whitespace-nowrap text-[var(--ui-text-2,#2b2b2b)] dark:text-[#d3d0da]">
+                            {registro.createdAtLocal ||
+                              (registro.createdAt
+                                ? new Date(registro.createdAt).toLocaleString("es-MX")
+                                : "—")}
+                          </td>
+                          <td className="px-4 py-3 text-[var(--ui-text,#111111)] dark:text-[#f2f0f5]">
+                            {DICCIONARIO_MODULOS[registro.tableName] || registro.tableName || "—"}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`inline-flex rounded-full border px-2 py-0.5 text-xs ${accion.clase}`}
+                            >
+                              {accion.etiqueta}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-[var(--ui-text-2,#2b2b2b)] dark:text-[#d3d0da]">
+                            {registro.username || registro.userId || "Sistema"}
+                          </td>
+                          <td className="px-4 py-3 font-mono text-xs text-[var(--ui-muted,#6f6f6f)] dark:text-[#a8a4b1]">
+                            {registro.recordId || "—"}
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <button
+                              type="button"
+                              onClick={() => abrirDetalle(registro)}
+                              className="min-h-[44px] sm:min-h-0 px-2 inline-flex items-center text-[var(--ui-accent,#8c2e2e)] dark:text-[#e8938f] hover:underline text-sm font-medium"
+                            >
+                              Ver
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {!mostrarCargando && !errorConsulta && registros.length > 0 && (
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-[var(--ui-border,#e4e2df)] dark:border-[#3a3841] px-4 py-3 text-xs text-[var(--ui-muted,#6f6f6f)] dark:text-[#a8a4b1]">
+                <span>{total} registros</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="flex items-center">
+                    Por página
+                    <select
+                      value={pageSize}
+                      onChange={(e) => cambiarTamanoPagina(Number(e.target.value))}
+                      className="ml-2 min-h-[44px] sm:min-h-0 rounded border border-[var(--ui-border-strong,#d9d9d9)] dark:border-[#4d4b56] bg-[var(--ui-field,#fafafa)] dark:bg-[#1a191e] text-[var(--ui-text,#111111)] dark:text-[#f2f0f5] px-2 py-1"
+                    >
+                      {[10, 20, 50, 100].map((size) => (
+                        <option key={size} value={size}>
+                          {size}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                   <button
                     type="button"
-                    onClick={limpiarFiltros}
-                    className="px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-md hover:bg-gray-200"
+                    disabled={page <= 1}
+                    onClick={() => cambiarPagina(page - 1)}
+                    className="min-h-[44px] sm:min-h-0 px-3 py-1 rounded border border-[var(--ui-border-strong,#d9d9d9)] dark:border-[#4d4b56] bg-[var(--ui-surface,#ffffff)] dark:bg-[#222126] text-[var(--ui-text,#111111)] dark:text-[#f2f0f5] hover:bg-[var(--ui-hover,#f5f3f0)] dark:hover:bg-[#2d2b32] disabled:opacity-40"
                   >
-                    Limpiar
+                    Anterior
                   </button>
-                </div>
-              </form>
-            </section>
-
-            {/* LISTADO */}
-            <section className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-              {mostrarCargando ? (
-                <div className="p-10 text-center text-sm text-gray-500">Cargando auditorías…</div>
-              ) : errorConsulta ? (
-                <div className="p-10 text-center text-sm text-red-600">
-                  {errorConsulta.message || "No fue posible cargar las auditorías."}
-                </div>
-              ) : registros.length === 0 ? (
-                <div className="p-10 text-center text-sm text-gray-500">
-                  Sin registros para los filtros elegidos
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="min-w-full divide-y divide-gray-200 text-sm">
-                    <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-                      <tr>
-                        <th className="px-4 py-3 text-left">Fecha</th>
-                        <th className="px-4 py-3 text-left">Módulo</th>
-                        <th className="px-4 py-3 text-left">Acción</th>
-                        <th className="px-4 py-3 text-left">Usuario</th>
-                        <th className="px-4 py-3 text-left">Registro</th>
-                        <th className="px-4 py-3 text-right">Detalle</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100">
-                      {registros.map((registro) => {
-                        const accion = DICCIONARIO_ACCIONES[registro.action] || {
-                          etiqueta: registro.action || "—",
-                          clase: "bg-gray-50 text-gray-700 border-gray-200",
-                        };
-                        return (
-                          <tr key={registro.id} className="hover:bg-gray-50">
-                            <td className="px-4 py-3 whitespace-nowrap">
-                              {registro.createdAtLocal ||
-                                (registro.createdAt
-                                  ? new Date(registro.createdAt).toLocaleString("es-MX")
-                                  : "—")}
-                            </td>
-                            <td className="px-4 py-3">
-                              {DICCIONARIO_MODULOS[registro.tableName] || registro.tableName || "—"}
-                            </td>
-                            <td className="px-4 py-3">
-                              <span className={`inline-flex rounded-full border px-2 py-0.5 text-xs ${accion.clase}`}>
-                                {accion.etiqueta}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3">{registro.username || registro.userId || "Sistema"}</td>
-                            <td className="px-4 py-3 font-mono text-xs">{registro.recordId || "—"}</td>
-                            <td className="px-4 py-3 text-right">
-                              <button
-                                type="button"
-                                onClick={() => abrirDetalle(registro)}
-                                className="text-[#8C2E2E] hover:underline text-sm"
-                              >
-                                Ver
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-
-              {!mostrarCargando && !errorConsulta && registros.length > 0 && (
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-gray-200 px-4 py-3 text-xs text-gray-600">
-                  <span>{total} registros</span>
-                  <div className="flex items-center gap-2">
-                    <label>
-                      Por página
-                      <select
-                        value={pageSize}
-                        onChange={(e) => cambiarTamanoPagina(Number(e.target.value))}
-                        className="ml-2 rounded border border-gray-300 px-2 py-1"
-                      >
-                        {[10, 20, 50, 100].map((size) => (
-                          <option key={size} value={size}>{size}</option>
-                        ))}
-                      </select>
-                    </label>
-                    <button
-                      type="button"
-                      disabled={page <= 1}
-                      onClick={() => cambiarPagina(page - 1)}
-                      className="px-2 py-1 rounded border border-gray-300 disabled:opacity-40"
-                    >
-                      Anterior
-                    </button>
-                    <span>Página {page} de {totalPages}</span>
-                    <button
-                      type="button"
-                      disabled={page >= totalPages}
-                      onClick={() => cambiarPagina(page + 1)}
-                      className="px-2 py-1 rounded border border-gray-300 disabled:opacity-40"
-                    >
-                      Siguiente
-                    </button>
-                  </div>
-                </div>
-              )}
-            </section>
-
-            {/* DETALLE */}
-            {registroSeleccionado && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-                <div className="max-h-[85vh] w-full max-w-3xl overflow-y-auto rounded-xl bg-white shadow-xl">
-                  <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4">
-                    <h2 className="text-lg font-semibold text-gray-900">Detalle del registro</h2>
-                    <button
-                      type="button"
-                      onClick={() => setRegistroSeleccionado(null)}
-                      className="text-gray-500 hover:text-gray-800"
-                      aria-label="Cerrar detalle"
-                    >
-                      ×
-                    </button>
-                  </div>
-                  <div className="p-5">
-                    {cargandoDetalle ? (
-                      <p className="text-sm text-gray-500">Cargando detalle…</p>
-                    ) : errorDetalle ? (
-                      <p className="text-sm text-red-600">{errorDetalle}</p>
-                    ) : (
-                      <div className="space-y-4">
-                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-gray-50 px-4 py-2.5 text-xs text-gray-600">
-                          <div>
-                            <span className="font-medium text-gray-700">Responsable: </span>
-                            {canViewPersonal && registroSeleccionado.userId ? (
-                              <Link
-                                href={`/personal/${encodeURIComponent(registroSeleccionado.userId)}`}
-                                className="font-medium text-[#8C2E2E] hover:underline"
-                              >
-                                {registroSeleccionado.username || registroSeleccionado.userId}
-                              </Link>
-                            ) : (
-                              <span>{registroSeleccionado.username || registroSeleccionado.userId || "Sistema"}</span>
-                            )}
-                          </div>
-                          <div>
-                            <span className="font-medium text-gray-700">ID Registro: </span>
-                            <span className="font-mono">{registroSeleccionado.recordId || "—"}</span>
-                          </div>
-                        </div>
-
-                        <div className="overflow-x-auto">
-                          <table className="min-w-full text-sm">
-                            <thead>
-                              <tr className="text-left text-xs text-gray-500">
-                                <th className="px-3 py-2">Campo</th>
-                                {registroSeleccionado.action !== "INSERT" && (
-                                  <th className="px-3 py-2">Antes</th>
-                                )}
-                                {registroSeleccionado.action !== "DELETE" && (
-                                  <th className="px-3 py-2">Después</th>
-                                )}
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-gray-100">
-                              {camposComparacion.map((campo) => (
-                                <tr key={campo}>
-                                  <td className="px-3 py-2 font-medium text-gray-700">
-                                    {getFieldLabel(campo)}
-                                  </td>
-                                  {registroSeleccionado.action !== "INSERT" && (
-                                    <td className="px-3 py-2">
-                                      {formatFieldValue(
-                                        campo,
-                                        oldObj?.[campo],
-                                        registroSeleccionado.tableName
-                                      )}
-                                    </td>
-                                  )}
-                                  {registroSeleccionado.action !== "DELETE" && (
-                                    <td className="px-3 py-2">
-                                      {formatFieldValue(
-                                        campo,
-                                        newObj?.[campo],
-                                        registroSeleccionado.tableName
-                                      )}
-                                    </td>
-                                  )}
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                          {camposComparacion.length === 0 && (
-                            <p className="text-sm text-gray-500">Sin cambios de valores disponibles.</p>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                    {copiado && <p className="mt-3 text-xs text-emerald-600">ID copiado</p>}
-                    {registroSeleccionado.recordId && (
-                      <button
-                        type="button"
-                        onClick={() => copiarIdRegistro(registroSeleccionado.recordId)}
-                        className="mt-4 text-xs text-[#8C2E2E] hover:underline"
-                      >
-                        Copiar ID del registro
-                      </button>
-                    )}
-                  </div>
+                  <span className="text-[var(--ui-text-2,#2b2b2b)] dark:text-[#d3d0da]">
+                    Página {page} de {totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={page >= totalPages}
+                    onClick={() => cambiarPagina(page + 1)}
+                    className="min-h-[44px] sm:min-h-0 px-3 py-1 rounded border border-[var(--ui-border-strong,#d9d9d9)] dark:border-[#4d4b56] bg-[var(--ui-surface,#ffffff)] dark:bg-[#222126] text-[var(--ui-text,#111111)] dark:text-[#f2f0f5] hover:bg-[var(--ui-hover,#f5f3f0)] dark:hover:bg-[#2d2b32] disabled:opacity-40"
+                  >
+                    Siguiente
+                  </button>
                 </div>
               </div>
             )}
-          </>
-        )}
-      </main>
+          </section>
+
+          {registroSeleccionado && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+              <div className="max-h-[85vh] w-full max-w-3xl overflow-y-auto rounded-xl bg-[var(--ui-surface,#ffffff)] dark:bg-[#222126] border border-[var(--ui-border,#e4e2df)] dark:border-[#3a3841] shadow-xl">
+                <div className="flex items-center justify-between border-b border-[var(--ui-border,#e4e2df)] dark:border-[#3a3841] px-5 py-4">
+                  <h2 className="text-lg font-semibold text-[var(--ui-text,#111111)] dark:text-[#f2f0f5]">
+                    Detalle del registro
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setRegistroSeleccionado(null)}
+                    className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-md text-[var(--ui-muted,#6f6f6f)] dark:text-[#a8a4b1] hover:bg-[var(--ui-hover,#f5f3f0)] dark:hover:bg-[#2d2b32] hover:text-[var(--ui-text,#111111)] dark:hover:text-[#f2f0f5]"
+                    aria-label="Cerrar detalle"
+                  >
+                    ×
+                  </button>
+                </div>
+                <div className="p-5">
+                  {cargandoDetalle ? (
+                    <p className="text-sm text-[var(--ui-muted,#6f6f6f)] dark:text-[#a8a4b1]">
+                      Cargando detalle…
+                    </p>
+                  ) : errorDetalle ? (
+                    <p className="text-sm text-[var(--ui-error,#b42318)] dark:text-[#ff9087]">
+                      {errorDetalle}
+                    </p>
+                  ) : (
+                    <div className="space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--ui-field,#fafafa)] dark:bg-[#1a191e] border border-[var(--ui-border,#e4e2df)] dark:border-[#3a3841] px-4 py-2.5 text-xs text-[var(--ui-muted,#6f6f6f)] dark:text-[#a8a4b1]">
+                        <div>
+                          <span className="font-medium text-[var(--ui-text-2,#2b2b2b)] dark:text-[#d3d0da]">
+                            Responsable:{" "}
+                          </span>
+                          {canViewPersonal && registroSeleccionado.userId ? (
+                            <Link
+                              href={`/personal/${encodeURIComponent(registroSeleccionado.userId)}`}
+                              className="font-medium text-[var(--ui-accent,#8c2e2e)] dark:text-[#e8938f] hover:underline"
+                            >
+                              {registroSeleccionado.username || registroSeleccionado.userId}
+                            </Link>
+                          ) : (
+                            <span className="text-[var(--ui-text,#111111)] dark:text-[#f2f0f5]">
+                              {registroSeleccionado.username || registroSeleccionado.userId || "Sistema"}
+                            </span>
+                          )}
+                        </div>
+                        <div>
+                          <span className="font-medium text-[var(--ui-text-2,#2b2b2b)] dark:text-[#d3d0da]">
+                            ID Registro:{" "}
+                          </span>
+                          <span className="font-mono text-[var(--ui-text,#111111)] dark:text-[#f2f0f5]">
+                            {registroSeleccionado.recordId || "—"}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="overflow-x-auto">
+                        <table className="min-w-full text-sm">
+                          <thead>
+                            <tr className="text-left text-xs text-[var(--ui-muted,#6f6f6f)] dark:text-[#a8a4b1] border-b border-[var(--ui-border,#e4e2df)] dark:border-[#3a3841]">
+                              <th className="px-3 py-2">Campo</th>
+                              {registroSeleccionado.action !== "INSERT" && (
+                                <th className="px-3 py-2">Antes</th>
+                              )}
+                              {registroSeleccionado.action !== "DELETE" && (
+                                <th className="px-3 py-2">Después</th>
+                              )}
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[var(--ui-row-line,#eeeceb)] dark:divide-[#2f2d35]">
+                            {camposComparacion.map((campo) => (
+                              <tr key={campo}>
+                                <td className="px-3 py-2 font-medium text-[var(--ui-text-2,#2b2b2b)] dark:text-[#d3d0da]">
+                                  {getFieldLabel(campo)}
+                                </td>
+                                {registroSeleccionado.action !== "INSERT" && (
+                                  <td className="px-3 py-2 text-[var(--ui-text,#111111)] dark:text-[#f2f0f5]">
+                                    {formatFieldValue(
+                                      campo,
+                                      oldObj?.[campo],
+                                      registroSeleccionado.tableName
+                                    )}
+                                  </td>
+                                )}
+                                {registroSeleccionado.action !== "DELETE" && (
+                                  <td className="px-3 py-2 text-[var(--ui-text,#111111)] dark:text-[#f2f0f5]">
+                                    {formatFieldValue(
+                                      campo,
+                                      newObj?.[campo],
+                                      registroSeleccionado.tableName
+                                    )}
+                                  </td>
+                                )}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                        {camposComparacion.length === 0 && (
+                          <p className="text-sm text-[var(--ui-muted,#6f6f6f)] dark:text-[#a8a4b1] mt-2">
+                            Sin cambios de valores disponibles.
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  {copiado && (
+                    <p className="mt-3 text-xs text-[var(--ui-success-text,#1f5a37)] dark:text-[#c1e9d1]">
+                      ID copiado
+                    </p>
+                  )}
+                  {registroSeleccionado.recordId && (
+                    <button
+                      type="button"
+                      onClick={() => copiarIdRegistro(registroSeleccionado.recordId)}
+                      className="mt-4 min-h-[44px] sm:min-h-0 px-2 text-xs font-medium text-[var(--ui-accent,#8c2e2e)] dark:text-[#e8938f] hover:underline"
+                    >
+                      Copiar ID del registro
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }
@@ -715,7 +738,13 @@ function AuditoriasPageInner() {
 
 export default function AuditoriasPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#F8F9FA]" />}>
+    <Suspense
+      fallback={
+        <div className="min-h-[40vh] flex items-center justify-center text-sm text-[var(--ui-muted,#6f6f6f)] dark:text-[#a8a4b1]">
+          Cargando…
+        </div>
+      }
+    >
       <AuditoriasPageInner />
     </Suspense>
   );
