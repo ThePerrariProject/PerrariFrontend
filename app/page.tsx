@@ -92,13 +92,13 @@ export default function Home() {
             <div className="mt-1 border-t border-zinc-100" />
           </form>
         </div>
-        {/* <button
+        { <button
           type="button"
           onClick={() => router.push("/menu_modulos")}
           className="bg-red-500 text-white rounded-sm p-2 hover:bg-red-900 transition-colors duration-300 w-full"
         >
           Ingresar
-        </button> */}
+        </button> }
       </div>
     </main>
   );

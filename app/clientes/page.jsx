@@ -174,15 +174,15 @@ export default function ClientesPage() {
     <ClientesLayout migas={["Listado"]} onPermisosChange={setPermisos}>
       {/* Encabezado, contador y botón Crear */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-        <div className="flex flex-wrap items-center gap-3">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Clientes</h1>
-            <p className="text-sm text-gray-500 mt-0.5">
+        <div className="flex flex-wrap items-center gap-3 min-w-0">
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Clientes</h1>
+            <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
               Expediente único de datos fiscales, contacto e historial de compras.
             </p>
           </div>
           {!cargando && !errorCarga && (
-            <span className="px-3 py-1 bg-white border border-gray-200 rounded-lg text-xs text-gray-600 shadow-xs">
+            <span className="px-3 py-1.5 bg-white border border-gray-200 rounded-lg text-xs text-gray-600 shadow-xs shrink-0">
               Total clientes: <strong className="text-gray-900 font-bold">{totalRegistros}</strong>
             </span>
           )}
@@ -191,7 +191,7 @@ export default function ClientesPage() {
         {puedeCrear && (
           <Link
             href="/clientes/nuevo"
-            className="inline-flex items-center justify-center px-4 py-2.5 bg-[#8C2E2E] text-white text-sm font-medium rounded-md hover:bg-[#732525] shadow-xs transition focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#8C2E2E]"
+            className="w-full sm:w-auto min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center px-4 py-2 bg-[#8C2E2E] text-white text-sm font-medium rounded-md hover:bg-[#732525] shadow-xs transition focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#8C2E2E] shrink-0"
           >
             + Nuevo cliente
           </Link>
@@ -202,13 +202,13 @@ export default function ClientesPage() {
       {avisoExito && (
         <div
           role="status"
-          className="mb-5 p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-sm text-emerald-800 flex items-center justify-between"
+          className="mb-5 p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-sm text-emerald-800 flex items-center justify-between gap-3"
         >
           <span>{avisoExito}</span>
           <button
             type="button"
             onClick={() => setAvisoExito("")}
-            className="text-xs font-semibold text-emerald-700 hover:underline ml-4"
+            className="min-h-[44px] sm:min-h-0 px-2 text-xs font-semibold text-emerald-700 hover:underline shrink-0"
           >
             Cerrar
           </button>
@@ -216,8 +216,8 @@ export default function ClientesPage() {
       )}
 
       {/* Buscador y filtros */}
-      <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="relative flex-1 max-w-md">
+      <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
+        <div className="relative flex-1 w-full lg:max-w-md">
           <label htmlFor="buscador-clientes" className="sr-only">
             Buscar cliente por nombre o RFC
           </label>
@@ -227,12 +227,12 @@ export default function ClientesPage() {
             placeholder="Buscar por nombre o RFC..."
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
-            className="w-full border border-gray-300 rounded-md pl-3.5 pr-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#8C2E2E]"
+            className="w-full min-h-[44px] sm:min-h-[38px] border border-gray-300 rounded-md pl-3.5 pr-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#8C2E2E]"
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div>
+        <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
+          <div className="w-full sm:w-auto">
             <label htmlFor="filtro-tipo-cliente" className="sr-only">
               Filtrar por tipo de cliente
             </label>
@@ -243,7 +243,7 @@ export default function ClientesPage() {
                 setTipoFiltro(e.target.value);
                 setPagina(1);
               }}
-              className="border border-gray-300 rounded-md px-3 py-2 text-xs sm:text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#8C2E2E]"
+              className="w-full sm:w-auto min-h-[44px] sm:min-h-[38px] border border-gray-300 rounded-md px-3 py-2 text-xs sm:text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#8C2E2E]"
             >
               <option value="ALL">Todos los tipos</option>
               <option value="INDIVIDUAL">{CLIENT_TYPE_LABELS.INDIVIDUAL}</option>
@@ -251,7 +251,7 @@ export default function ClientesPage() {
             </select>
           </div>
 
-          <div>
+          <div className="w-full sm:w-auto">
             <label htmlFor="filtro-estatus-credito" className="sr-only">
               Filtrar por estatus crediticio
             </label>
@@ -262,7 +262,7 @@ export default function ClientesPage() {
                 setCreditoFiltro(e.target.value);
                 setPagina(1);
               }}
-              className="border border-gray-300 rounded-md px-3 py-2 text-xs sm:text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#8C2E2E]"
+              className="w-full sm:w-auto min-h-[44px] sm:min-h-[38px] border border-gray-300 rounded-md px-3 py-2 text-xs sm:text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#8C2E2E]"
             >
               <option value="ALL">Todo estatus crediticio</option>
               <option value="ACTIVE">{CREDIT_STATUS_LABELS.ACTIVE}</option>
@@ -276,7 +276,7 @@ export default function ClientesPage() {
       {/* Distribución de 2 columnas */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
         {/* Columna izquierda (2/3): Tabla principal */}
-        <div className="xl:col-span-2 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div className="xl:col-span-2 min-w-0 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
           {cargando ? (
             <div role="status" className="p-12 text-center">
               <div className="w-8 h-8 mx-auto mb-3 border-4 border-gray-200 border-t-[#8C2E2E] rounded-full animate-spin" />
@@ -289,7 +289,7 @@ export default function ClientesPage() {
               <button
                 type="button"
                 onClick={cargarClientes}
-                className="px-4 py-2 text-xs font-medium bg-[#8C2E2E] text-white rounded-md hover:bg-[#732525]"
+                className="min-h-[44px] sm:min-h-[36px] px-4 py-2 text-xs font-medium bg-[#8C2E2E] text-white rounded-md hover:bg-[#732525]"
               >
                 Reintentar
               </button>
@@ -304,7 +304,7 @@ export default function ClientesPage() {
                   ? "No hay coincidencias con los filtros actuales. Intenta con otro nombre, RFC o filtro."
                   : "Aún no hay clientes registrados en el sistema."}
               </p>
-              <div className="flex flex-wrap justify-center gap-3">
+              <div className="flex flex-col sm:flex-row flex-wrap justify-center gap-3">
                 {(busqueda || tipoFiltro !== "ALL" || creditoFiltro !== "ALL") && (
                   <button
                     type="button"
@@ -315,7 +315,7 @@ export default function ClientesPage() {
                       setCreditoFiltro("ALL");
                       setPagina(1);
                     }}
-                    className="px-4 py-2 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
+                    className="min-h-[44px] sm:min-h-[36px] px-4 py-2 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
                   >
                     Limpiar filtros
                   </button>
@@ -323,7 +323,7 @@ export default function ClientesPage() {
                 {puedeCrear && (
                   <Link
                     href="/clientes/nuevo"
-                    className="px-4 py-2 text-xs font-medium text-white bg-[#8C2E2E] rounded-md hover:bg-[#732525]"
+                    className="min-h-[44px] sm:min-h-[36px] inline-flex items-center justify-center px-4 py-2 text-xs font-medium text-white bg-[#8C2E2E] rounded-md hover:bg-[#732525]"
                   >
                     Registrar nuevo cliente
                   </Link>
@@ -397,33 +397,35 @@ export default function ClientesPage() {
                             {formatLocalDateTime(cliente.createdAt)}
                           </td>
                           <td
-                            className="py-3 px-4 text-right space-x-2"
+                            className="py-3 px-4 text-right"
                             onClick={(e) => e.stopPropagation()}
                           >
-                            <Link
-                              href={`/clientes/${cliente.id}`}
-                              className="inline-block px-2.5 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
-                            >
-                              Ver detalle
-                            </Link>
-                            {puedeEditar && (
+                            <div className="inline-flex items-center justify-end gap-1.5">
                               <Link
-                                href={`/clientes/${cliente.id}/editar`}
-                                className="inline-block px-2.5 py-1 text-xs font-medium text-[#8C2E2E] bg-red-50 border border-red-200 rounded-md hover:bg-red-100"
+                                href={`/clientes/${cliente.id}`}
+                                className="min-h-[44px] sm:min-h-[30px] inline-flex items-center px-2.5 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
                               >
-                                Editar
+                                Ver detalle
                               </Link>
-                            )}
-                            {puedeEliminar && cliente.isActive !== false && (
-                              <button
-                                type="button"
-                                disabled={eliminandoId === cliente.id}
-                                onClick={() => handleDarDeBaja(cliente)}
-                                className="inline-block px-2.5 py-1 text-xs font-medium text-red-700 bg-white border border-red-200 rounded-md hover:bg-red-50 disabled:opacity-50"
-                              >
-                                {eliminandoId === cliente.id ? "Baja..." : "Dar de baja"}
-                              </button>
-                            )}
+                              {puedeEditar && (
+                                <Link
+                                  href={`/clientes/${cliente.id}/editar`}
+                                  className="min-h-[44px] sm:min-h-[30px] inline-flex items-center px-2.5 py-1 text-xs font-medium text-[#8C2E2E] bg-red-50 border border-red-200 rounded-md hover:bg-red-100"
+                                >
+                                  Editar
+                                </Link>
+                              )}
+                              {puedeEliminar && cliente.isActive !== false && (
+                                <button
+                                  type="button"
+                                  disabled={eliminandoId === cliente.id}
+                                  onClick={() => handleDarDeBaja(cliente)}
+                                  className="min-h-[44px] sm:min-h-[30px] inline-flex items-center px-2.5 py-1 text-xs font-medium text-red-700 bg-white border border-red-200 rounded-md hover:bg-red-50 disabled:opacity-50"
+                                >
+                                  {eliminandoId === cliente.id ? "Baja..." : "Dar de baja"}
+                                </button>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       );
@@ -433,16 +435,16 @@ export default function ClientesPage() {
               </div>
 
               {/* Paginación */}
-              <div className="px-4 py-3 bg-gray-50 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-600">
+              <div className="px-4 py-3 bg-gray-50 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-600">
                 <span>
                   Página {paginaActual} de {totalPaginas} ({totalRegistros} registros)
                 </span>
-                <div className="flex gap-2">
+                <div className="flex w-full sm:w-auto gap-2">
                   <button
                     type="button"
                     disabled={paginaActual <= 1}
                     onClick={() => setPagina((p) => Math.max(1, p - 1))}
-                    className="px-3 py-1.5 bg-white border border-gray-300 rounded-md hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex-1 sm:flex-initial min-h-[44px] sm:min-h-[34px] px-3 py-1.5 bg-white border border-gray-300 rounded-md hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Anterior
                   </button>
@@ -450,7 +452,7 @@ export default function ClientesPage() {
                     type="button"
                     disabled={paginaActual >= totalPaginas}
                     onClick={() => setPagina((p) => Math.min(totalPaginas, p + 1))}
-                    className="px-3 py-1.5 bg-white border border-gray-300 rounded-md hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex-1 sm:flex-initial min-h-[44px] sm:min-h-[34px] px-3 py-1.5 bg-white border border-gray-300 rounded-md hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Siguiente
                   </button>
@@ -463,14 +465,14 @@ export default function ClientesPage() {
         {/* Columna derecha (1/3): Panel de Detalles del cliente */}
         <aside
           aria-label="Vista rápida del cliente"
-          className="bg-white rounded-xl border border-gray-200 shadow-sm p-6"
+          className="min-w-0 bg-white rounded-xl border border-gray-200 shadow-sm p-4 sm:p-6"
         >
-          <div className="flex items-center justify-between pb-3 mb-4 border-b border-gray-100">
+          <div className="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-gray-100">
             <h2 className="text-base font-bold text-gray-900">Detalles del cliente</h2>
             {clienteSeleccionado && (
               <Link
                 href={`/clientes/${clienteSeleccionado.id}`}
-                className="text-xs font-medium text-[#8C2E2E] hover:underline"
+                className="min-h-[44px] sm:min-h-0 inline-flex items-center text-xs font-medium text-[#8C2E2E] hover:underline shrink-0"
               >
                 Abrir expediente
               </Link>
@@ -485,52 +487,52 @@ export default function ClientesPage() {
             <div className="space-y-5 text-xs">
               <dl className="space-y-2.5">
                 <div className="flex justify-between gap-2">
-                  <dt className="text-gray-500">Cliente</dt>
-                  <dd className="font-semibold text-gray-900 text-right">
+                  <dt className="text-gray-500 shrink-0">Cliente</dt>
+                  <dd className="font-semibold text-gray-900 text-right break-words">
                     {clienteSeleccionado.fullName}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-gray-500">Tipo</dt>
-                  <dd className="font-medium text-gray-800">
+                  <dt className="text-gray-500 shrink-0">Tipo</dt>
+                  <dd className="font-medium text-gray-800 text-right">
                     {CLIENT_TYPE_LABELS[clienteSeleccionado.clientType] ??
                       clienteSeleccionado.clientType}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-gray-500">Estatus crediticio</dt>
-                  <dd className="font-semibold text-gray-900">
+                  <dt className="text-gray-500 shrink-0">Estatus crediticio</dt>
+                  <dd className="font-semibold text-gray-900 text-right">
                     {CREDIT_STATUS_LABELS[clienteSeleccionado.creditStatus] ??
                       clienteSeleccionado.creditStatus}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-gray-500">RFC</dt>
-                  <dd className="font-mono font-semibold text-gray-900">
+                  <dt className="text-gray-500 shrink-0">RFC</dt>
+                  <dd className="font-mono font-semibold text-gray-900 text-right">
                     {clienteSeleccionado.rfc}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-gray-500">Teléfono</dt>
-                  <dd className="font-mono text-gray-800">
+                  <dt className="text-gray-500 shrink-0">Teléfono</dt>
+                  <dd className="font-mono text-gray-800 text-right">
                     {formatearTelefono(clienteSeleccionado.phone)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-gray-500">Correo</dt>
+                  <dt className="text-gray-500 shrink-0">Correo</dt>
                   <dd className="text-gray-800 break-all text-right">
                     {clienteSeleccionado.email}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-gray-500">Domicilio</dt>
-                  <dd className="text-gray-800 text-right">
+                  <dt className="text-gray-500 shrink-0">Domicilio</dt>
+                  <dd className="text-gray-800 text-right break-words">
                     {clienteSeleccionado.address || "—"}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-gray-500">Fecha de alta</dt>
-                  <dd className="font-mono text-gray-800">
+                  <dt className="text-gray-500 shrink-0">Fecha de alta</dt>
+                  <dd className="font-mono text-gray-800 text-right">
                     {formatLocalDateTime(clienteSeleccionado.createdAt)}
                   </dd>
                 </div>

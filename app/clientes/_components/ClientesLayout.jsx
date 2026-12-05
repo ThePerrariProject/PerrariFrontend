@@ -62,6 +62,7 @@ export default function ClientesLayout({
   const router = useRouter();
   const [permisos, setPermisos] = useState([]);
   const [cargandoPermisos, setCargandoPermisos] = useState(true);
+  const [menuMovilAbierto, setMenuMovilAbierto] = useState(false);
 
   useEffect(() => {
     let cancelado = false;
@@ -80,49 +81,99 @@ export default function ClientesLayout({
   const puedeLeer = permisos.includes("CLIENTS:READ");
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] text-gray-800 font-sans">
+    <div className="min-h-screen overflow-x-hidden bg-[#F8F9FA] text-gray-800 font-sans">
       {/* Barra institucional superior */}
       <header
         style={{ backgroundColor: "#8C2E2E" }}
-        className="text-white border-b border-[#732525] px-4 sm:px-8 py-3 flex items-center justify-between"
+        className="text-white border-b border-[#732525] px-4 sm:px-6 lg:px-8 py-3"
       >
-        <nav
-          aria-label="Navegación principal"
-          className="flex items-center space-x-6 text-sm font-medium"
-        >
-          <Link
-            href="/menu_modulos"
-            className="text-red-100 hover:text-white transition focus:outline-none focus:ring-2 focus:ring-white rounded px-1"
-          >
-            Inicio
-          </Link>
-          <Link
-            href="/clientes"
-            className="text-white font-semibold border-b-2 border-white pb-1 focus:outline-none focus:ring-2 focus:ring-white rounded-t px-1"
-          >
-            Clientes
-          </Link>
-          <Link
-            href="/auditorias"
-            className="text-red-100 hover:text-white transition hidden sm:inline focus:outline-none focus:ring-2 focus:ring-white rounded px-1"
-          >
-            Auditorías
-          </Link>
-        </nav>
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 sm:gap-6 min-w-0">
+            <button
+              type="button"
+              aria-label={menuMovilAbierto ? "Cerrar menú" : "Abrir menú"}
+              aria-expanded={menuMovilAbierto}
+              onClick={() => setMenuMovilAbierto((prev) => !prev)}
+              className="md:hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-md text-white hover:bg-black/15 transition focus:outline-none focus:ring-2 focus:ring-white shrink-0"
+            >
+              <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+                {menuMovilAbierto ? (
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+                ) : (
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                )}
+              </svg>
+            </button>
 
-        <button
-          type="button"
-          onClick={() => router.push("/menu_modulos")}
-          className="px-3 py-1 bg-[#732525] text-white text-xs rounded-md hover:bg-black/30 focus:outline-none focus:ring-2 focus:ring-white"
-        >
-          Menú de módulos
-        </button>
+            <nav
+              aria-label="Navegación principal"
+              className="hidden md:flex items-center gap-6 text-sm font-medium"
+            >
+              <Link
+                href="/menu_modulos"
+                className="text-red-100 hover:text-white transition focus:outline-none focus:ring-2 focus:ring-white rounded px-1 whitespace-nowrap"
+              >
+                Inicio
+              </Link>
+              <Link
+                href="/clientes"
+                className="text-white font-semibold border-b-2 border-white pb-1 focus:outline-none focus:ring-2 focus:ring-white rounded-t px-1 whitespace-nowrap"
+              >
+                Clientes
+              </Link>
+              <Link
+                href="/auditorias"
+                className="text-red-100 hover:text-white transition focus:outline-none focus:ring-2 focus:ring-white rounded px-1 whitespace-nowrap"
+              >
+                Auditorías
+              </Link>
+            </nav>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => router.push("/menu_modulos")}
+            className="min-h-[44px] md:min-h-[34px] px-3 py-1.5 bg-[#732525] text-white text-xs font-medium rounded-md hover:bg-black/30 focus:outline-none focus:ring-2 focus:ring-white whitespace-nowrap shrink-0"
+          >
+            Menú de módulos
+          </button>
+        </div>
+
+        {/* Menú colapsable en móvil */}
+        {menuMovilAbierto && (
+          <nav
+            aria-label="Navegación móvil"
+            className="md:hidden mt-3 pt-3 border-t border-white/15 flex flex-col gap-1 text-sm font-medium"
+          >
+            <Link
+              href="/menu_modulos"
+              onClick={() => setMenuMovilAbierto(false)}
+              className="min-h-[44px] px-3 flex items-center rounded-md text-red-100 hover:bg-black/10 hover:text-white transition"
+            >
+              Inicio
+            </Link>
+            <Link
+              href="/clientes"
+              onClick={() => setMenuMovilAbierto(false)}
+              className="min-h-[44px] px-3 flex items-center rounded-md bg-black/20 text-white font-semibold transition"
+            >
+              Clientes
+            </Link>
+            <Link
+              href="/auditorias"
+              onClick={() => setMenuMovilAbierto(false)}
+              className="min-h-[44px] px-3 flex items-center rounded-md text-red-100 hover:bg-black/10 hover:text-white transition"
+            >
+              Auditorías
+            </Link>
+          </nav>
+        )}
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-8 py-6">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 min-w-0">
         {/* Migas de pan */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-5">
-          <nav aria-label="Ruta de navegación" className="text-xs text-gray-500">
+          <nav aria-label="Ruta de navegación" className="text-xs text-gray-500 min-w-0">
             <ol className="flex flex-wrap items-center gap-1.5">
               <li>
                 <Link href="/menu_modulos" className="hover:text-gray-800 underline">
@@ -138,7 +189,7 @@ export default function ClientesLayout({
               {migas.map((miga, idx) => (
                 <React.Fragment key={idx}>
                   <li>/</li>
-                  <li className="text-gray-700 font-medium">{miga}</li>
+                  <li className="text-gray-700 font-medium break-words">{miga}</li>
                 </React.Fragment>
               ))}
             </ol>
@@ -153,13 +204,13 @@ export default function ClientesLayout({
         ) : !puedeLeer ? (
           <div
             role="alert"
-            className="max-w-md mx-auto my-14 bg-white border border-gray-200 rounded-xl p-8 text-center shadow-sm"
+            className="w-full max-w-md mx-auto my-8 sm:my-14 bg-white border border-gray-200 rounded-xl p-6 sm:p-8 text-center shadow-sm"
           >
             <div className="w-12 h-12 mx-auto mb-4 rounded-full bg-red-50 text-[#8C2E2E] flex items-center justify-center font-bold text-xl">
               !
             </div>
             <h1 className="text-lg font-bold text-gray-900 mb-1">Acceso denegado</h1>
-            <p className="text-sm text-gray-600 mb-6">
+            <p className="text-sm text-gray-600 mb-6 break-words">
               No cuentas con el permiso{" "}
               <code className="text-xs bg-gray-100 px-1 py-0.5 rounded">CLIENTS:READ</code> para
               consultar el módulo de Clientes.
@@ -167,13 +218,13 @@ export default function ClientesLayout({
             <button
               type="button"
               onClick={() => router.push("/menu_modulos")}
-              className="px-4 py-2 bg-[#8C2E2E] text-white text-sm font-medium rounded-md hover:bg-[#732525] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#8C2E2E]"
+              className="w-full sm:w-auto min-h-[44px] sm:min-h-[38px] px-4 py-2 bg-[#8C2E2E] text-white text-sm font-medium rounded-md hover:bg-[#732525] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#8C2E2E]"
             >
               Volver al menú
             </button>
           </div>
         ) : (
-          children
+          <div className="min-w-0">{children}</div>
         )}
       </main>
     </div>

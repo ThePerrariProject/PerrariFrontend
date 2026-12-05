@@ -159,33 +159,33 @@ export default function ClienteForm({
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 sm:p-8 max-w-2xl"
+      className="w-full min-w-0 bg-white rounded-xl border border-gray-200 shadow-sm p-4 sm:p-6 md:p-8 max-w-2xl"
     >
       {errorGeneral && (
         <div
           role="alert"
           className="mb-6 p-4 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800 flex items-start gap-2.5"
         >
-          <span className="font-bold text-red-600">Error:</span>
-          <span>{errorGeneral}</span>
+          <span className="font-bold text-red-600 shrink-0">Error:</span>
+          <span className="min-w-0 break-words">{errorGeneral}</span>
         </div>
       )}
 
       {tieneCambiosSinGuardar && (
         <div
           role="status"
-          className="mb-6 px-3.5 py-2 rounded-md bg-amber-50 border border-amber-200 text-xs text-amber-800"
+          className="mb-6 px-3.5 py-2.5 rounded-md bg-amber-50 border border-amber-200 text-xs text-amber-800"
         >
           Hay cambios sin guardar en el expediente.
         </div>
       )}
 
       <div className="space-y-5">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          <div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+          <div className="min-w-0">
             <label
               htmlFor="cliente-tipo"
-              className="block text-sm font-medium text-gray-800 mb-1"
+              className="block text-sm font-medium text-gray-800 mb-1.5"
             >
               Tipo de cliente <span className="text-red-600">*</span>
             </label>
@@ -195,17 +195,17 @@ export default function ClienteForm({
               disabled={enviando}
               value={form.clientType}
               onChange={(e) => handleChange("clientType", e.target.value)}
-              className="w-full rounded-md border border-gray-300 bg-white px-3.5 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#8C2E2E]"
+              className="w-full min-h-[44px] sm:min-h-[38px] rounded-md border border-gray-300 bg-white px-3.5 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#8C2E2E]"
             >
               <option value="INDIVIDUAL">{CLIENT_TYPE_LABELS.INDIVIDUAL}</option>
               <option value="CORPORATE">{CLIENT_TYPE_LABELS.CORPORATE}</option>
             </select>
           </div>
 
-          <div>
+          <div className="min-w-0">
             <label
               htmlFor="cliente-credito"
-              className="block text-sm font-medium text-gray-800 mb-1"
+              className="block text-sm font-medium text-gray-800 mb-1.5"
             >
               Estatus crediticio
             </label>
@@ -215,7 +215,7 @@ export default function ClienteForm({
               disabled={enviando}
               value={form.creditStatus}
               onChange={(e) => handleChange("creditStatus", e.target.value)}
-              className="w-full rounded-md border border-gray-300 bg-white px-3.5 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#8C2E2E]"
+              className="w-full min-h-[44px] sm:min-h-[38px] rounded-md border border-gray-300 bg-white px-3.5 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#8C2E2E]"
             >
               <option value="ACTIVE">{CREDIT_STATUS_LABELS.ACTIVE}</option>
               <option value="SUSPENDED">{CREDIT_STATUS_LABELS.SUSPENDED}</option>
@@ -224,11 +224,11 @@ export default function ClienteForm({
           </div>
         </div>
 
-        <div className={`grid grid-cols-1 ${esMoral ? "sm:grid-cols-1" : "sm:grid-cols-2"} gap-5`}>
-          <div>
+        <div className={`grid grid-cols-1 ${esMoral ? "sm:grid-cols-1" : "sm:grid-cols-2"} gap-4 sm:gap-5`}>
+          <div className="min-w-0">
             <label
               htmlFor="cliente-nombre"
-              className="block text-sm font-medium text-gray-800 mb-1"
+              className="block text-sm font-medium text-gray-800 mb-1.5"
             >
               {esMoral ? "Denominación social" : "Nombre(s)"}{" "}
               <span className="text-red-600">*</span>
@@ -249,7 +249,7 @@ export default function ClienteForm({
               onChange={(e) => handleChange("firstName", e.target.value)}
               aria-invalid={Boolean(erroresCampos.firstName)}
               aria-describedby={erroresCampos.firstName ? "error-firstName" : undefined}
-              className={`w-full rounded-md border px-3.5 py-2 text-sm focus:outline-none focus:ring-2 ${
+              className={`w-full min-h-[44px] sm:min-h-[38px] rounded-md border px-3.5 py-2 text-sm focus:outline-none focus:ring-2 ${
                 erroresCampos.firstName
                   ? "border-red-400 focus:ring-red-500 bg-red-50/30"
                   : "border-gray-300 focus:ring-[#8C2E2E]"
@@ -263,10 +263,10 @@ export default function ClienteForm({
           </div>
 
           {!esMoral && (
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="cliente-apellidos"
-                className="block text-sm font-medium text-gray-800 mb-1"
+                className="block text-sm font-medium text-gray-800 mb-1.5"
               >
                 Apellidos
               </label>
@@ -281,7 +281,7 @@ export default function ClienteForm({
                 onChange={(e) => handleChange("lastName", e.target.value)}
                 aria-invalid={Boolean(erroresCampos.lastName)}
                 aria-describedby={erroresCampos.lastName ? "error-lastName" : undefined}
-                className={`w-full rounded-md border px-3.5 py-2 text-sm focus:outline-none focus:ring-2 ${
+                className={`w-full min-h-[44px] sm:min-h-[38px] rounded-md border px-3.5 py-2 text-sm focus:outline-none focus:ring-2 ${
                   erroresCampos.lastName
                     ? "border-red-400 focus:ring-red-500 bg-red-50/30"
                     : "border-gray-300 focus:ring-[#8C2E2E]"
@@ -296,8 +296,8 @@ export default function ClienteForm({
           )}
         </div>
 
-        <div>
-          <div className="flex items-center justify-between mb-1">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-1 mb-1.5">
             <label
               htmlFor="cliente-rfc"
               className="block text-sm font-medium text-gray-800"
@@ -320,7 +320,7 @@ export default function ClienteForm({
             onChange={(e) => handleChange("rfc", e.target.value)}
             aria-invalid={Boolean(erroresCampos.rfc)}
             aria-describedby={erroresCampos.rfc ? "error-rfc" : undefined}
-            className={`w-full rounded-md border px-3.5 py-2 text-sm font-mono uppercase focus:outline-none focus:ring-2 ${
+            className={`w-full min-h-[44px] sm:min-h-[38px] rounded-md border px-3.5 py-2 text-sm font-mono uppercase focus:outline-none focus:ring-2 ${
               erroresCampos.rfc
                 ? "border-red-400 focus:ring-red-500 bg-red-50/30"
                 : "border-gray-300 focus:ring-[#8C2E2E]"
@@ -333,11 +333,11 @@ export default function ClienteForm({
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          <div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+          <div className="min-w-0">
             <label
               htmlFor="cliente-telefono"
-              className="block text-sm font-medium text-gray-800 mb-1"
+              className="block text-sm font-medium text-gray-800 mb-1.5"
             >
               Teléfono <span className="text-red-600">*</span>
             </label>
@@ -353,7 +353,7 @@ export default function ClienteForm({
               onChange={(e) => handleChange("phone", e.target.value)}
               aria-invalid={Boolean(erroresCampos.phone)}
               aria-describedby={erroresCampos.phone ? "error-phone" : undefined}
-              className={`w-full rounded-md border px-3.5 py-2 text-sm font-mono focus:outline-none focus:ring-2 ${
+              className={`w-full min-h-[44px] sm:min-h-[38px] rounded-md border px-3.5 py-2 text-sm font-mono focus:outline-none focus:ring-2 ${
                 erroresCampos.phone
                   ? "border-red-400 focus:ring-red-500 bg-red-50/30"
                   : "border-gray-300 focus:ring-[#8C2E2E]"
@@ -366,10 +366,10 @@ export default function ClienteForm({
             )}
           </div>
 
-          <div>
+          <div className="min-w-0">
             <label
               htmlFor="cliente-correo"
-              className="block text-sm font-medium text-gray-800 mb-1"
+              className="block text-sm font-medium text-gray-800 mb-1.5"
             >
               Correo electrónico <span className="text-red-600">*</span>
             </label>
@@ -385,7 +385,7 @@ export default function ClienteForm({
               onChange={(e) => handleChange("email", e.target.value)}
               aria-invalid={Boolean(erroresCampos.email)}
               aria-describedby={erroresCampos.email ? "error-correo" : undefined}
-              className={`w-full rounded-md border px-3.5 py-2 text-sm focus:outline-none focus:ring-2 ${
+              className={`w-full min-h-[44px] sm:min-h-[38px] rounded-md border px-3.5 py-2 text-sm focus:outline-none focus:ring-2 ${
                 erroresCampos.email
                   ? "border-red-400 focus:ring-red-500 bg-red-50/30"
                   : "border-gray-300 focus:ring-[#8C2E2E]"
@@ -399,10 +399,10 @@ export default function ClienteForm({
           </div>
         </div>
 
-        <div>
+        <div className="min-w-0">
           <label
             htmlFor="cliente-domicilio"
-            className="block text-sm font-medium text-gray-800 mb-1"
+            className="block text-sm font-medium text-gray-800 mb-1.5"
           >
             Domicilio
           </label>
@@ -416,7 +416,7 @@ export default function ClienteForm({
             onChange={(e) => handleChange("address", e.target.value)}
             aria-invalid={Boolean(erroresCampos.address)}
             aria-describedby={erroresCampos.address ? "error-address" : undefined}
-            className={`w-full rounded-md border px-3.5 py-2 text-sm focus:outline-none focus:ring-2 ${
+            className={`w-full min-h-[76px] rounded-md border px-3.5 py-2 text-sm focus:outline-none focus:ring-2 ${
               erroresCampos.address
                 ? "border-red-400 focus:ring-red-500 bg-red-50/30"
                 : "border-gray-300 focus:ring-[#8C2E2E]"
@@ -435,14 +435,14 @@ export default function ClienteForm({
           type="button"
           onClick={handleCancelarClick}
           disabled={enviando}
-          className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-gray-400"
+          className="w-full sm:w-auto min-h-[44px] sm:min-h-[38px] px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-gray-400"
         >
           Cancelar
         </button>
         <button
           type="submit"
           disabled={enviando}
-          className="px-5 py-2 text-sm font-medium text-white bg-[#8C2E2E] rounded-md hover:bg-[#732525] disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#8C2E2E]"
+          className="w-full sm:w-auto min-h-[44px] sm:min-h-[38px] px-5 py-2 text-sm font-medium text-white bg-[#8C2E2E] rounded-md hover:bg-[#732525] disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#8C2E2E]"
         >
           {enviando ? "Guardando..." : textoBotonGuardar}
         </button>
