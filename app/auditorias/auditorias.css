@@ -1,0 +1,78 @@
+.audit-light {
+  --ui-bg: #f5f3f0;
+  --ui-surface: #ffffff;
+  --ui-field: #fafafa;
+  --ui-hover: #f5f3f0;
+  --ui-border: #e4e2df;
+  --ui-border-strong: #d9d9d9;
+  --ui-row-line: #eeeceb;
+  --ui-text: #111111;
+  --ui-text-2: #2b2b2b;
+  --ui-muted: #6f6f6f;
+  color-scheme: light;
+  background: #f5f3f0 !important;
+  color: #111111 !important;
+}
+
+.audit-light section,
+.audit-light [role="dialog"],
+.audit-light .audit-modal {
+  background-color: #ffffff !important;
+  color: #111111 !important;
+}
+
+.audit-light section thead {
+  background-color: #fafafa !important;
+  color: #6f6f6f !important;
+}
+
+.audit-light section tbody,
+.audit-light section table {
+  background-color: #ffffff !important;
+}
+
+.audit-light section tbody tr:hover {
+  background-color: #f5f3f0 !important;
+}
+
+.audit-light input,
+.audit-light select {
+  background-color: #fafafa !important;
+  color: #111111 !important;
+}
+
+.audit-light .fixed.inset-0 > div {
+  background-color: #ffffff !important;
+  color: #111111 !important;
+}
+
+.audit-light,
+.audit-light nav,
+.audit-light h1,
+.audit-light h2,
+.audit-light h3,
+.audit-light p,
+.audit-light span,
+.audit-light label,
+.audit-light td,
+.audit-light th,
+.audit-light button,
+.audit-light li,
+.audit-light a {
+  color: #111111 !important;
+}
+
+.audit-light button[class*="bg-[#8C2E2E]"],
+.audit-light button[class*="bg-[var(--ui-primary"] {
+  color: #ffffff !important;
+}
+
+.audit-light button.bg-\[\#4a4a4a\],
+.audit-light button:disabled.bg-\[\#4a4a4a\] {
+  color: #ffffff !important;
+}
+
+.audit-light td span.text-white,
+.audit-light td span.text-white * {
+  color: #ffffff !important;
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
 import {
@@ -15,6 +15,7 @@ import { AuthCard, Divider, FieldLabel, OtpBoxes, TextLink } from "../../../comp
 
 export default function ActivarPage() {
   const router = useRouter();
+  const loadStarted = useRef(false);
   const [qrSource, setQrSource] = useState<string | null>(null);
   const [manualKey, setManualKey] = useState("");
   const [code, setCode] = useState("");
@@ -22,6 +23,9 @@ export default function ActivarPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
+    if (loadStarted.current) return;
+    loadStarted.current = true;
+
     async function loadSetup() {
       try {
         const response = await setupTwoFactor();

@@ -26,9 +26,8 @@ export default function SalesList() {
   const [payment, setPayment] = useState<MetodoPago | "ALL">("ALL");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const [advisor, setAdvisor] = useState("");
   const [page, setPage] = useState(1);
-  const query = useAsyncData(() => listarVentas({ search, status, paymentMethod: payment, dateFrom: from, dateTo: to, advisor, page, pageSize: SIZE }), JSON.stringify({ search, status, payment, page, from, to, advisor }));
+  const query = useAsyncData(() => listarVentas({ search, status, paymentMethod: payment, dateFrom: from, dateTo: to, page, pageSize: SIZE }), JSON.stringify({ search, status, payment, page, from, to }));
   if (!can("SALES:READ")) return <><ProfileSwitcher /><SinPermiso backHref={ROUTES.modules} /></>;
   const data = query.data;
   const totalPages = data ? Math.ceil(data.total / SIZE) : 1;
@@ -44,7 +43,6 @@ export default function SalesList() {
           <SelectField id="sales-payment" label="Método de pago" value={payment} onChange={(e) => { setPayment(e.target.value as MetodoPago | "ALL"); setPage(1); }}><option value="ALL">Todos</option>{Object.entries(METODOS_PAGO).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</SelectField>
           <TextField id="sales-from" label="Desde" type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} />
           <TextField id="sales-to" label="Hasta" type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} />
-          <TextField id="sales-advisor" label="Asesor" value={advisor} onChange={(e) => { setAdvisor(e.target.value); setPage(1); }} placeholder="Nombre del asesor" />
         </form>
         {query.loading ? <p role="status" className="text-sm text-[var(--ui-muted,#6f6f6f)]">Cargando ventas…</p> : query.error ? <Alert tone="error">{errorTitle(query.error)}</Alert> : !data?.items.length ? <p className="text-sm">No hay ventas para mostrar.</p> : (
           <>

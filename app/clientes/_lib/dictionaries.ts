@@ -105,8 +105,8 @@ export function validateClienteForm(input: {
   const digitsCount = phone.replace(/\D/g, "").length;
   if (!phone) {
     errors.phone = "El teléfono es obligatorio.";
-  } else if (phone.length > 20 || digitsCount < 7) {
-    errors.phone = "Ingresa un teléfono válido (máximo 20 caracteres).";
+  } else if (!/^\d{10}$/.test(phone) || digitsCount !== 10) {
+    errors.phone = "Ingresa un teléfono mexicano válido de 10 dígitos.";
   }
 
   if (address.length > 300) {
