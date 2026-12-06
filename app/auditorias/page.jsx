@@ -10,6 +10,7 @@ import {
   toServiceError,
 } from "./_lib/auditorias-service";
 import { formatFieldValue, getFieldLabel } from "./_lib/dictionaries";
+import "./auditorias.css";
 
 const DICCIONARIO_MODULOS = {
   USERS: "Usuarios",
@@ -26,17 +27,17 @@ const DICCIONARIO_ACCIONES = {
   INSERT: {
     etiqueta: "Alta",
     clase:
-      "bg-[var(--ui-success-chip,#e3f2e8)] dark:bg-[#18392a] text-[var(--ui-success-chip-text,#1b5a34)] dark:text-[#a4e2bf] border-[var(--ui-success-border,#2e7d4f)] dark:border-[#4fb97e]",
+      "bg-[#2e7d4f] text-white border-[#2e7d4f]",
   },
   UPDATE: {
     etiqueta: "Edición",
     clase:
-      "bg-[var(--ui-warning-chip,#fdf0d0)] dark:bg-[#3e3213] text-[var(--ui-warning-chip-text,#6b4a00)] dark:text-[#f3d68e] border-[var(--ui-warning-border,#b7791f)] dark:border-[#d9a23a]",
+      "bg-[#b7791f] text-white border-[#b7791f]",
   },
   DELETE: {
     etiqueta: "Baja",
     clase:
-      "bg-[var(--ui-danger-chip,#fbe0dd)] dark:bg-[#46201e] text-[var(--ui-danger-chip-text,#7a1b12)] dark:text-[#ffc3bd] border-[var(--ui-error-border,#b42318)] dark:border-[#f0766c]",
+      "bg-[#b42318] text-white border-[#b42318]",
   },
 };
 
@@ -228,7 +229,7 @@ function AuditoriasContenido({ filtrosIniciales }) {
       fromDate: "",
       toDate: "",
       page: 1,
-      pageSize,
+      pageSize: "",
     });
   };
 
@@ -298,7 +299,7 @@ function AuditoriasContenido({ filtrosIniciales }) {
     : [];
 
   return (
-    <div className="w-full min-w-0 text-[var(--ui-text-2,#2b2b2b)] dark:text-[#d3d0da]">
+    <div className="audit-light w-full min-w-0 text-[#2b2b2b]">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 min-w-0">
         <nav aria-label="Breadcrumb" className="text-xs text-[var(--ui-muted,#6f6f6f)] dark:text-[#a8a4b1]">
           <ol className="flex flex-wrap items-center gap-1.5">
@@ -325,33 +326,6 @@ function AuditoriasContenido({ filtrosIniciales }) {
             </li>
           </ol>
         </nav>
-
-        <div className="flex flex-wrap items-center gap-2 text-xs bg-[var(--ui-surface,#ffffff)] dark:bg-[#222126] px-3 py-1.5 rounded-md border border-[var(--ui-border,#e4e2df)] dark:border-[#3a3841] shadow-xs w-fit">
-          <span className="text-[var(--ui-muted,#6f6f6f)] dark:text-[#a8a4b1]">Vista:</span>
-          <button
-            type="button"
-            disabled={!canReadAudit}
-            onClick={() => setModoVista("normal")}
-            className={`min-h-[44px] sm:min-h-0 px-2.5 py-1 sm:py-0.5 rounded transition ${
-              modoVista === "normal" && canReadAudit
-                ? "bg-[var(--ui-primary,#8c2e2e)] text-white font-medium"
-                : "text-[var(--ui-text-2,#2b2b2b)] dark:text-[#d3d0da] hover:bg-[var(--ui-hover,#f5f3f0)] dark:hover:bg-[#2d2b32] disabled:opacity-40"
-            }`}
-          >
-            Historial
-          </button>
-          <button
-            type="button"
-            onClick={() => setModoVista("sin_permiso")}
-            className={`min-h-[44px] sm:min-h-0 px-2.5 py-1 sm:py-0.5 rounded transition ${
-              mostrarSinPermiso
-                ? "bg-[var(--ui-primary,#8c2e2e)] text-white font-medium"
-                : "text-[var(--ui-text-2,#2b2b2b)] dark:text-[#d3d0da] hover:bg-[var(--ui-hover,#f5f3f0)] dark:hover:bg-[#2d2b32]"
-            }`}
-          >
-            Sin permiso
-          </button>
-        </div>
       </div>
 
       <div className="mb-6">
@@ -364,14 +338,14 @@ function AuditoriasContenido({ filtrosIniciales }) {
       </div>
 
       {mostrarSinPermiso ? (
-        <div className="max-w-md mx-auto my-12 sm:my-16 bg-[var(--ui-surface,#ffffff)] dark:bg-[#222126] border border-[var(--ui-border,#e4e2df)] dark:border-[#3a3841] rounded-xl p-6 sm:p-8 text-center shadow-sm">
-          <div className="w-12 h-12 mx-auto mb-4 rounded-full bg-[var(--ui-error-bg,#fdeceb)] dark:bg-[#3b1d1b] text-[var(--ui-accent,#8c2e2e)] dark:text-[#e8938f] flex items-center justify-center font-bold text-xl">
+        <div className="max-w-md mx-auto my-12 sm:my-16 bg-white border border-[#e4e2df] rounded-xl p-6 sm:p-8 text-center shadow-sm">
+          <div className="w-12 h-12 mx-auto mb-4 rounded-full bg-[#fdeceb] text-[#8c2e2e] flex items-center justify-center font-bold text-xl">
             !
           </div>
-          <h2 className="text-lg font-semibold text-[var(--ui-text,#111111)] dark:text-[#f2f0f5] mb-1">
+          <h2 className="text-lg font-semibold text-[#111111] mb-1">
             Sin permiso
           </h2>
-          <p className="text-sm text-[var(--ui-muted,#6f6f6f)] dark:text-[#a8a4b1] mb-6">
+          <p className="text-sm text-[#6f6f6f] mb-6">
             {errorConsulta?.code === "forbidden"
               ? errorConsulta.message
               : "No tiene permiso (AUDIT:READ) para ver esta sección."}
@@ -473,7 +447,7 @@ function AuditoriasContenido({ filtrosIniciales }) {
                 <button
                   type="button"
                   onClick={limpiarFiltros}
-                  className="min-h-[44px] sm:min-h-0 px-4 py-2 bg-[var(--ui-chip,#ececec)] dark:bg-[#36343d] text-[var(--ui-chip-text,#4a4a4a)] dark:text-[#d8d5de] text-sm font-medium rounded-md hover:bg-[var(--ui-chip-hover,#dedede)] dark:hover:bg-[#43414b] transition"
+                  className="min-h-[44px] sm:min-h-0 px-4 py-2 bg-[#4a4a4a] text-white text-sm font-medium rounded-md hover:bg-[#363636] transition"
                 >
                   Limpiar
                 </button>
@@ -580,7 +554,7 @@ function AuditoriasContenido({ filtrosIniciales }) {
                     type="button"
                     disabled={page <= 1}
                     onClick={() => cambiarPagina(page - 1)}
-                    className="min-h-[44px] sm:min-h-0 px-3 py-1 rounded border border-[var(--ui-border-strong,#d9d9d9)] dark:border-[#4d4b56] bg-[var(--ui-surface,#ffffff)] dark:bg-[#222126] text-[var(--ui-text,#111111)] dark:text-[#f2f0f5] hover:bg-[var(--ui-hover,#f5f3f0)] dark:hover:bg-[#2d2b32] disabled:opacity-40"
+                    className="min-h-[44px] sm:min-h-0 px-3 py-1 rounded border border-[var(--ui-border-strong,#d9d9d9)] dark:border-[#4d4b56] bg-[#4a4a4a] text-white hover:bg-[#363636] disabled:cursor-not-allowed disabled:opacity-50 disabled:text-white"
                   >
                     Anterior
                   </button>
@@ -591,7 +565,7 @@ function AuditoriasContenido({ filtrosIniciales }) {
                     type="button"
                     disabled={page >= totalPages}
                     onClick={() => cambiarPagina(page + 1)}
-                    className="min-h-[44px] sm:min-h-0 px-3 py-1 rounded border border-[var(--ui-border-strong,#d9d9d9)] dark:border-[#4d4b56] bg-[var(--ui-surface,#ffffff)] dark:bg-[#222126] text-[var(--ui-text,#111111)] dark:text-[#f2f0f5] hover:bg-[var(--ui-hover,#f5f3f0)] dark:hover:bg-[#2d2b32] disabled:opacity-40"
+                    className="min-h-[44px] sm:min-h-0 px-3 py-1 rounded border border-[var(--ui-border-strong,#d9d9d9)] dark:border-[#4d4b56] bg-[#4a4a4a] text-white hover:bg-[#363636] disabled:cursor-not-allowed disabled:opacity-50 disabled:text-white"
                   >
                     Siguiente
                   </button>
@@ -602,7 +576,7 @@ function AuditoriasContenido({ filtrosIniciales }) {
 
           {registroSeleccionado && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-              <div className="max-h-[85vh] w-full max-w-3xl overflow-y-auto rounded-xl bg-[var(--ui-surface,#ffffff)] dark:bg-[#222126] border border-[var(--ui-border,#e4e2df)] dark:border-[#3a3841] shadow-xl">
+              <div className="audit-modal max-h-[85vh] w-full max-w-3xl overflow-y-auto rounded-xl bg-white border border-[#e4e2df] shadow-xl">
                 <div className="flex items-center justify-between border-b border-[var(--ui-border,#e4e2df)] dark:border-[#3a3841] px-5 py-4">
                   <h2 className="text-lg font-semibold text-[var(--ui-text,#111111)] dark:text-[#f2f0f5]">
                     Detalle del registro

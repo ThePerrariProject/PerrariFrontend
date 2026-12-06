@@ -47,7 +47,7 @@
   --ui-bar-track: #e4e2df;
   color-scheme: light;
 }
-
+/*
 @media (prefers-color-scheme: dark) {
   .ui-theme {
     --ui-bg: #16151a;
@@ -92,3 +92,4 @@
     color-scheme: dark;
   }
 }
+  */

@@ -88,6 +88,8 @@ export default function ClienteForm({
     let valorProcesado = valor;
     if (campo === "rfc") {
       valorProcesado = normalizeRfc(valor).slice(0, 13);
+    } else if (campo === "phone") {
+      valorProcesado = valor.replace(/\D/g, "").slice(0, 10);
     } else if (campo === "clientType") {
       setForm((prev) => ({
         ...prev,
@@ -345,7 +347,9 @@ export default function ClienteForm({
               id="cliente-telefono"
               name="phone"
               type="tel"
-              maxLength={20}
+              inputMode="numeric"
+              pattern="[0-9]{10}"
+              maxLength={10}
               required
               disabled={enviando}
               placeholder="Ej. 8712345678"

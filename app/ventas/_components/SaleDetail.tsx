@@ -40,7 +40,7 @@ export default function SaleDetail({ id }: { id: string }) {
   const canCancel =
     can("SALES:DELETE") &&
     sale.status !== "CANCELLED" &&
-    (profile.id === "admin" || sale.advisorId === profile.userId);
+    (profile.isAdmin || sale.advisorId === profile.userId);
 
   return (
     <>
@@ -86,10 +86,10 @@ export default function SaleDetail({ id }: { id: string }) {
         <div className="mt-5 grid gap-3 rounded-md border border-[var(--ui-border,#e4e2df)] p-4 sm:grid-cols-4">
           <Summary label="Total" value={formatMoney(sale.total)} />
           <Summary label="Enganche" value={formatMoney(sale.downPayment)} />
-          <Summary label="Financiado" value={formatMoney(sale.financedAmount)} />
+          <Summary label="Saldo pendiente" value={formatMoney(sale.financedAmount)} />
           <Summary
-            label="Mensualidad"
-            value={sale.monthlyPayment === null ? "No aplica" : formatMoney(sale.monthlyPayment)}
+            label="Cotización"
+            value={sale.quotationNumber || "Sin cotización"}
           />
         </div>
         {sale.reason && (
@@ -141,6 +141,7 @@ export default function SaleDetail({ id }: { id: string }) {
           <TextAreaField
             id="cancel-reason"
             label="Motivo"
+            maxLength={500}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             required

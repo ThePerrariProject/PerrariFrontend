@@ -10,7 +10,8 @@ import TopBar from "./TopBar";
  */
 export default function AppShell({
   children,
-  themed = true,
+  //quien le esta poniendo modo oscuro a la app?, si alguien lo ve , no lo haga diosmio
+  themed = false,
 }: {
   children: ReactNode;
   themed?: boolean;
@@ -18,7 +19,7 @@ export default function AppShell({
   return (
     <div
       className={`${inter.className} ${themed ? "ui-theme " : ""}min-h-screen overflow-x-hidden bg-[var(--ui-bg,#f5f3f0)] text-[var(--ui-text,#111111)] transition-colors`}
-    >
+    > 
       <TopBar />
       <main className="mx-auto w-full max-w-6xl min-w-0 px-4 py-6 print:max-w-none print:p-0">
         {children}

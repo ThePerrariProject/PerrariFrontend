@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { BellIcon, SearchIcon, UserIcon } from "../ui/Icons";
-import { useSalesPermissions } from "../../ventas/_lib/session";
+import { useSalesPermissions, notifySalesSessionChanged } from "../../ventas/_lib/session";
+import { notifySessionChanged } from "../../inventarios/_lib/session";
 
 const iconButton =
   "flex min-h-[44px] min-w-[44px] sm:h-9 sm:w-9 sm:min-h-0 sm:min-w-0 shrink-0 items-center justify-center rounded-md border border-[var(--ui-border-strong,#d9d9d9)] bg-[var(--ui-surface,#fff)] text-[var(--ui-text-2,#2b2b2b)] hover:bg-[var(--ui-hover,#f5f3f0)] focus-visible:outline-2 focus-visible:outline-[var(--ui-accent,#8c2e2e)]";
@@ -15,6 +17,16 @@ const iconButton =
 export default function TopBar() {
   const { can } = useSalesPermissions();
   const [menuOpen, setMenuOpen] = useState(false);
+  const router = useRouter();
+
+  function handleLogout() {
+    localStorage.clear();
+    sessionStorage.clear();
+    notifySalesSessionChanged();
+    notifySessionChanged();
+    router.replace("/");
+    router.refresh();
+  }
 
   return (
     <header className="border-b border-[var(--ui-border,#e4e2df)] bg-[var(--ui-surface,#fff)] print:hidden">
@@ -93,6 +105,7 @@ export default function TopBar() {
 
           <button
             type="button"
+            onClick={handleLogout}
             className="min-h-[44px] sm:h-9 sm:min-h-0 whitespace-nowrap rounded-md bg-[var(--ui-chip,#ececec)] px-2.5 text-[11px] font-bold uppercase tracking-[0.04em] text-[var(--ui-chip-text,#4a4a4a)] hover:bg-[var(--ui-chip-hover,#dedede)] focus-visible:outline-2 focus-visible:outline-[var(--ui-accent,#8c2e2e)] sm:px-3"
           >
             Cerrar sesión

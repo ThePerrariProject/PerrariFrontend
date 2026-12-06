@@ -3,13 +3,14 @@
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Alert } from "../../components/ui/Alert";
+import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
-import { SelectField, TextField } from "../../components/ui/Fields";
+import { SearchSuggestionField, SelectField, TextField } from "../../components/ui/Fields";
 import { Card, PageHeader } from "../../components/ui/PageHeader";
 import { SinPermiso } from "../../components/ui/SinPermiso";
 import { useUnsavedGuard } from "../../personal/_lib/use-unsaved-guard";
-import { METODOS_PAGO } from "../_lib/dictionaries";
+import { ESTADOS_VENTA, METODOS_PAGO } from "../_lib/dictionaries";
 import { formatCountdown, formatMoney, remainingMs } from "../_lib/format";
 import { ROUTES } from "../_lib/routes";
 import { useSalesPermissions } from "../_lib/session";
@@ -22,7 +23,6 @@ import {
   cerrarVenta,
   liberarVehiculoDeVenta,
 } from "../_lib/ventas-service";
-import ProfileSwitcher from "./ProfileSwitcher";
 
 const VALID_METHODS: MetodoPago[] = ["CASH", "TRANSFER", "FINANCING", "CARD"];
 
@@ -37,6 +37,7 @@ export default function CloseSale() {
   const initialMethodParam = params.get("metodo") as MetodoPago | null;
   const initialMethod: MetodoPago =
     initialMethodParam && VALID_METHODS.includes(initialMethodParam) ? initialMethodParam : "CASH";
+  const quoteId = params.get("cotizacion") || undefined;
 
   const [clientSearch, setClientSearch] = useState("");
   const [vehicleSearch, setVehicleSearch] = useState("");
@@ -111,7 +112,7 @@ export default function CloseSale() {
   useEffect(() => {
     return () => {
       if (vehicleId && !result) {
-        void liberarVehiculoDeVenta(vehicleId);
+        void liberarVehiculoDeVenta(vehicleId).catch(() => {});
       }
     };
   }, [vehicleId, result]);
@@ -121,14 +122,18 @@ export default function CloseSale() {
   const activeLockError = vehicleId ? lockError : "";
   const left = activeLock ? remainingMs(activeLock.expiresAt, now) : 0;
   const expired = !!activeLock && left === 0;
-  const downError =
-    down < 0
+  const isFinancing = payment === "FINANCING";
+  const effectiveDown = vehicle ? (isFinancing ? down : vehicle.salePrice) : down;
+
+  const downError = isFinancing
+    ? down < 0
       ? "El enganche no puede ser negativo."
-      : vehicle && down > vehicle.salePrice
-        ? "El enganche no puede ser mayor al total."
+      : vehicle && down >= vehicle.salePrice
+        ? "En financiamiento el enganche debe ser menor al total."
         : error instanceof ServiceError
           ? error.fieldErrors?.downPayment
-          : undefined;
+          : undefined
+    : undefined;
 
   async function handleRelock() {
     if (!vehicleId) return;
@@ -146,12 +151,7 @@ export default function CloseSale() {
   }
 
   if (!canCreate || !canRead) {
-    return (
-      <>
-        <ProfileSwitcher />
-        <SinPermiso backHref={canRead ? ROUTES.sales : ROUTES.modules} />
-      </>
-    );
+    return <SinPermiso backHref={canRead ? ROUTES.sales : ROUTES.modules} />;
   }
 
   if (result) {
@@ -169,6 +169,18 @@ export default function CloseSale() {
           <Alert tone="success">
             Venta registrada con folio <strong>{result.folio}</strong>.
           </Alert>
+          <div className="mt-4 grid gap-3 rounded-md border border-[var(--ui-border,#e4e2df)] p-4 sm:grid-cols-3">
+            <Summary label="Total" value={formatMoney(result.total)} />
+            <Summary label="Saldo pendiente" value={formatMoney(result.financedAmount)} />
+            <div>
+              <p className="text-xs font-semibold uppercase text-[var(--ui-muted,#6f6f6f)]">Estado</p>
+              <div className="mt-1">
+                <Badge tone={result.status === "COMPLETED" ? "success" : "warning"}>
+                  {ESTADOS_VENTA[result.status]}
+                </Badge>
+              </div>
+            </div>
+          </div>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button onClick={() => router.push(ROUTES.receipt(result.id))} variant="primary">
               Abrir comprobante
@@ -182,7 +194,6 @@ export default function CloseSale() {
 
   return (
     <>
-      <ProfileSwitcher />
       <PageHeader
         crumbs={[
           { label: "Inicio", href: ROUTES.home },
@@ -193,48 +204,75 @@ export default function CloseSale() {
       />
       <Card>
         <div className="grid gap-5">
+          {quoteId && (
+            <Alert tone="info">Venta vinculada a la cotización seleccionada.</Alert>
+          )}
           <div className="grid gap-4 md:grid-cols-2">
             <div className="grid gap-3">
-              <TextField
+              <SearchSuggestionField
                 id="close-client-search"
                 label="Buscar cliente"
                 value={clientSearch}
-                onChange={(e) => setClientSearch(e.target.value)}
+                onChange={setClientSearch}
+                onSelect={(client) => {
+                  setClientId(client.id);
+                  setClientSearch(client.label);
+                }}
+                options={clients.map((client) => ({
+                  id: client.id,
+                  label: client.name,
+                  description: client.rfc,
+                }))}
                 placeholder="Nombre o RFC"
+                emptyMessage="No se encontraron clientes"
               />
-              <SelectField id="close-client" label="Cliente" value={clientId} onChange={(e) => setClientId(e.target.value)}>
+              <SelectField
+                id="close-client"
+                label="Cliente"
+                value={clientId}
+                onChange={(event) => setClientId(event.target.value)}
+              >
                 <option value="">Seleccione un cliente</option>
-                {clients.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} · {c.rfc}
-                  </option>
+                {clients.map((client) => (
+                  <option key={client.id} value={client.id}>{client.name} · {client.rfc}</option>
                 ))}
               </SelectField>
             </div>
             <div className="grid gap-3">
-              <TextField
+              <SearchSuggestionField
                 id="close-vehicle-search"
                 label="Buscar vehículo"
                 value={vehicleSearch}
-                onChange={(e) => setVehicleSearch(e.target.value)}
+                onChange={setVehicleSearch}
+                onSelect={(vehicle) => {
+                  setVehicleId(vehicle.id);
+                  setVehicleSearch(vehicle.label);
+                  setLock(null);
+                  setLockError("");
+                  setError(null);
+                }}
+                options={vehicles.map((vehicle) => ({
+                  id: vehicle.id,
+                  label: `${vehicle.brand} ${vehicle.model} · ${vehicle.year}`,
+                  description: vehicle.vin,
+                }))}
                 placeholder="VIN, marca o modelo"
+                emptyMessage="No hay vehículos disponibles"
               />
               <SelectField
                 id="close-vehicle"
                 label="Vehículo disponible"
                 value={vehicleId}
-                onChange={(e) => {
-                  setVehicleId(e.target.value);
+                onChange={(event) => {
+                  setVehicleId(event.target.value);
                   setLock(null);
                   setLockError("");
                   setError(null);
                 }}
               >
                 <option value="">Seleccione un vehículo</option>
-                {vehicles.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.brand} {v.model} · {v.vin}
-                  </option>
+                {vehicles.map((vehicle) => (
+                  <option key={vehicle.id} value={vehicle.id}>{vehicle.brand} {vehicle.model} · {vehicle.vin}</option>
                 ))}
               </SelectField>
             </div>
@@ -288,7 +326,8 @@ export default function CloseSale() {
                 type="number"
                 min="0"
                 step="0.01"
-                value={Number.isNaN(down) ? "" : down}
+                disabled={!isFinancing}
+                value={isFinancing ? (Number.isNaN(down) ? "" : down) : vehicle.salePrice}
                 onChange={(e) => {
                   setDown(e.target.value === "" ? 0 : Number(e.target.value));
                   setError(null);
@@ -301,11 +340,14 @@ export default function CloseSale() {
           {vehicle && (
             <div className="grid gap-3 rounded-md border border-[var(--ui-border,#e4e2df)] p-4 sm:grid-cols-4">
               <Summary label="Monto total" value={formatMoney(vehicle.salePrice)} />
-              <Summary label="Enganche" value={formatMoney(down)} />
-              <Summary label="A pagar" value={formatMoney(Math.max(0, vehicle.salePrice - down))} />
+              <Summary label="Enganche" value={formatMoney(effectiveDown)} />
+              <Summary
+                label="Saldo pendiente"
+                value={formatMoney(Math.max(0, vehicle.salePrice - effectiveDown))}
+              />
               <Summary
                 label="Estado resultante"
-                value={payment === "FINANCING" ? "Pendiente de pago" : "Completada"}
+                value={isFinancing ? "Pendiente de pago" : "Completada"}
               />
             </div>
           )}
@@ -338,11 +380,11 @@ export default function CloseSale() {
             setError(null);
             try {
               const sale = await cerrarVenta({
-                quoteId: params.get("cotizacion") || undefined,
+                quoteId,
                 clientId,
                 vehicleId,
                 paymentMethod: payment,
-                downPayment: down,
+                downPayment: isFinancing ? down : undefined,
               });
               setOpen(false);
               setResult(sale);

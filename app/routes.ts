@@ -34,11 +34,17 @@ class ApiClient {
     "Cache-Control": "no-cache",
   };
   private readonly requestInterceptors: Array<(config: ApiConfig) => ApiConfig> = [];
+  private readonly responseInterceptors: Array<(status: number, url: string) => void> = [];
 
   interceptors = {
     request: {
       use: (interceptor: (config: ApiConfig) => ApiConfig) => {
         this.requestInterceptors.push(interceptor);
+      },
+    },
+    response: {
+      use: (interceptor: (status: number, url: string) => void) => {
+        this.responseInterceptors.push(interceptor);
       },
     },
   };
@@ -86,6 +92,10 @@ class ApiClient {
         body: data === undefined ? undefined : JSON.stringify(data),
         signal: controller.signal,
       });
+
+      for (const interceptor of this.responseInterceptors) {
+        interceptor(response.status, url);
+      }
 
       const text = await response.text();
       let responseData: T;
@@ -147,19 +157,61 @@ const axios = {
   },
 };
 
+function accessTokenExpired(token: string): boolean {
+  try {
+    const payloadPart = token.split(".")[1];
+    if (!payloadPart) return true;
+
+    const base64 = payloadPart.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
+    const payload = JSON.parse(atob(padded)) as { exp?: number };
+
+    if (typeof payload.exp !== "number") return false;
+    return payload.exp * 1000 <= Date.now();
+  } catch {
+    return true;
+  }
+}
+
+function expireSession() {
+  if (typeof window === "undefined") return;
+
+  localStorage.removeItem("accessToken");
+  localStorage.removeItem("refreshToken");
+  sessionStorage.removeItem("twoFactorToken");
+  sessionStorage.removeItem("recoveryCodes");
+
+  if (window.location.pathname !== "/") {
+    window.location.replace("/");
+  }
+}
+
 api.interceptors.request.use((config) => {
   if (typeof window !== "undefined") {
     const accessToken = localStorage.getItem("accessToken");
 
     if (accessToken) {
-      config.headers = {
-        ...config.headers,
-        Authorization: `Bearer ${accessToken}`,
-      };
+      if (accessTokenExpired(accessToken)) {
+        expireSession();
+      } else {
+        config.headers = {
+          ...config.headers,
+          Authorization: `Bearer ${accessToken}`,
+        };
+      }
     }
   }
 
   return config;
+});
+
+api.interceptors.response.use((status, url) => {
+  const isAuthAttempt =
+    url.includes("/api/auth/login") ||
+    url.includes("/api/auth/2fa/verify") ||
+    url.includes("/api/auth/recovery");
+
+  if (status === 401 && !isAuthAttempt) expireSession();
 });
 
 export type AuthSession = {
@@ -173,6 +225,8 @@ export type AuthSession = {
 export type AuthResponse = {
   message?: string;
   error?: string;
+  title?: string;
+  detail?: string;
   requiresTwoFactor?: boolean;
   twoFactorToken?: string | null;
   session?: AuthSession;
@@ -464,7 +518,9 @@ export async function getClientSales(id: string) {
 export function getAuthError(error: unknown) {
   if (axios.isAxiosError<AuthResponse>(error)) {
     return (
+      error.response?.data?.title ??
       error.response?.data?.message ??
+      error.response?.data?.detail ??
       error.response?.data?.error ??
       "No se pudo completar la solicitud."
     );
