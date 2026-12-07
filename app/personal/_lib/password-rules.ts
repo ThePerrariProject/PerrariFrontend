@@ -14,7 +14,7 @@ export interface PasswordRule {
 const same = (a: string, b?: string) => !!b && a.toLowerCase() === b.trim().toLowerCase();
 
 export const PASSWORD_RULES: PasswordRule[] = [
-  { id: "length", label: "Mínimo 12 caracteres", test: (p) => p.length >= 12 },
+  { id: "length", label: "De 12 a 128 caracteres", test: (p) => p.length >= 12 && p.length <= 128 },
   { id: "upper", label: "Una letra mayúscula", test: (p) => /\p{Lu}/u.test(p) },
   { id: "lower", label: "Una letra minúscula", test: (p) => /\p{Ll}/u.test(p) },
   { id: "number", label: "Un número", test: (p) => /\d/.test(p) },
