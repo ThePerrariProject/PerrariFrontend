@@ -11,6 +11,12 @@ export default function Home() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [resetSuccess] = useState(() => {
+    if (typeof window === "undefined") return "";
+    const message = sessionStorage.getItem("passwordResetSuccess") || "";
+    if (message) sessionStorage.removeItem("passwordResetSuccess");
+    return message;
+  });
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -57,6 +63,12 @@ export default function Home() {
       <div className="w-full max-w-sm min-w-0 space-y-3">
         <div className="rounded-xl border border-[#e4e2df] bg-white px-6 py-6 shadow-md">
           <form className="flex w-full flex-col gap-3.5" onSubmit={handleSubmit}>
+            {resetSuccess && (
+              <p role="status" className="text-left text-xs font-medium text-green-700">
+                {resetSuccess}
+              </p>
+            )}
+
             <div className="mb-1 border-l-2 border-[#8c2e2e] pl-2.5">
               <h1 className="text-left text-base font-bold text-[#111111]">
                 Login

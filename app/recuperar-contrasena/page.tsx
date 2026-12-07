@@ -2,14 +2,41 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import { forgotPassword, getAuthError } from "../routes";
 
 export default function RecuperarContrasenaPage() {
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSubmitted(true);
+    setError("");
+
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError("Ingresa un correo válido.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const response = await forgotPassword(email.trim());
+      setMessage(response.message || "Si el correo existe, recibirás instrucciones para restablecer tu contraseña.");
+      setSubmitted(true);
+    } catch (requestError) {
+      const status =
+        typeof requestError === "object" && requestError !== null && "response" in requestError
+          ? (requestError as { response?: { status?: number } }).response?.status
+          : undefined;
+      const authError = getAuthError(requestError);
+      setError(status === 429
+        ? "Demasiados intentos, intente más tarde."
+        : authError);
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -22,9 +49,7 @@ export default function RecuperarContrasenaPage() {
 
           {submitted ? (
             <div className="flex flex-col gap-5">
-              <p className="text-left text-xs leading-5 text-zinc-600">
-                Si existe una cuenta asociada a <span className="font-semibold">{email}</span>, recibirás las instrucciones para recuperar tu contraseña.
-              </p>
+              <p className="text-left text-xs leading-5 text-zinc-600">{message}</p>
               <Link
                 href="/"
                 className="flex h-9 items-center justify-center bg-[#982d31] text-[9px] font-semibold uppercase tracking-wide text-white transition-colors hover:bg-[#772326]"
@@ -33,7 +58,7 @@ export default function RecuperarContrasenaPage() {
               </Link>
             </div>
           ) : (
-            <form className="flex flex-col gap-3" onSubmit={handleSubmit}>
+            <form className="flex flex-col gap-3" onSubmit={handleSubmit} noValidate>
               <p className="text-left text-xs leading-5 text-zinc-600">
                 Ingresa tu correo y te enviaremos instrucciones para recuperar tu contraseña.
               </p>
@@ -47,13 +72,17 @@ export default function RecuperarContrasenaPage() {
                 onChange={(event) => setEmail(event.target.value)}
                 placeholder="correo@ejemplo.com"
                 required
-                className="h-9 border border-zinc-200 bg-zinc-50 px-2 text-xs text-zinc-700 outline-none placeholder:text-zinc-300 focus:border-[#a12a2e]"
+                disabled={isSubmitting}
+                aria-invalid={error ? true : undefined}
+                className="h-9 border border-zinc-200 bg-zinc-50 px-2 text-xs text-zinc-700 outline-none placeholder:text-zinc-300 focus:border-[#a12a2e] disabled:opacity-60"
               />
+              {error && <p className="text-xs text-red-700" role="alert">{error}</p>}
               <button
                 type="submit"
-                className="mt-1 h-9 bg-[#982d31] text-[9px] font-semibold uppercase tracking-wide text-white transition-colors hover:bg-[#772326]"
+                disabled={isSubmitting}
+                className="mt-1 h-9 bg-[#982d31] text-[9px] font-semibold uppercase tracking-wide text-white transition-colors hover:bg-[#772326] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Enviar instrucciones
+                {isSubmitting ? "Enviando…" : "Enviar instrucciones"}
               </button>
               <Link href="/" className="text-left text-[10px] font-medium text-[#982d31] hover:underline">
                 Volver al login
