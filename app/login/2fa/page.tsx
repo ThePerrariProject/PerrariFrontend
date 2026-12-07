@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { getAuthError, getSessionTokens, verifyTwoFactor } from "../../routes";
-import { AuthCard, Divider, FieldLabel, Hint, TextLink } from "../../components/auth/ui";
+import { AuthCard, Divider, FieldLabel, Hint, OtpBoxes, TextLink } from "../../components/auth/ui";
 
 export default function VerificacionPage() {
   const router = useRouter();
@@ -60,18 +60,7 @@ export default function VerificacionPage() {
 
         <div className="mb-5">
           <FieldLabel>Código de verificación</FieldLabel>
-          <input
-            type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={6}
-            value={code}
-            onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-            placeholder="000000"
-            required
-            disabled={isSubmitting}
-            className="h-11 w-full rounded-[2px] border border-[#d9d9d9] bg-[#fafafa] px-3 text-center text-lg font-semibold tracking-[0.35em] text-[#111] outline-none placeholder:text-[#b7b7b7] focus:border-[#922f2f] focus:bg-white focus:ring-2 focus:ring-[#922f2f]/15 disabled:cursor-not-allowed disabled:opacity-60"
-          />
+          <OtpBoxes value={code} onChange={setCode} disabled={isSubmitting} />
         </div>
 
         <button

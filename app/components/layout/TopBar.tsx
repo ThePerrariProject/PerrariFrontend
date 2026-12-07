@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BellIcon, SearchIcon, UserIcon } from "../ui/Icons";
+import { UserIcon } from "../ui/Icons";
 import { useSalesPermissions, notifySalesSessionChanged } from "../../ventas/_lib/session";
 import { notifySessionChanged } from "../../inventarios/_lib/session";
 
@@ -69,36 +69,10 @@ export default function TopBar() {
                 </Link>
               </span>
             )}
-            <Link
-              href="#"
-              className="whitespace-nowrap text-[var(--ui-muted,#6f6f6f)] hover:text-[var(--ui-text,#111)]"
-            >
-              Blog
-            </Link>
-            <Link
-              href="#"
-              className="whitespace-nowrap text-[var(--ui-muted,#6f6f6f)] hover:text-[var(--ui-text,#111)]"
-            >
-              Contacto
-            </Link>
           </nav>
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <label className="relative hidden lg:block">
-            <span className="sr-only">Buscar</span>
-            <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ui-muted,#6f6f6f)]" />
-            <input
-              type="search"
-              placeholder="Buscar…"
-              className="h-9 w-44 rounded-md border border-[var(--ui-border-strong,#d9d9d9)] bg-[var(--ui-field,#fafafa)] pl-8 pr-2 text-xs text-[var(--ui-text,#111)] outline-none focus:border-[var(--ui-accent,#8c2e2e)] focus:ring-2 focus:ring-[var(--ui-accent,#8c2e2e)]/20"
-            />
-          </label>
-
-          <button type="button" aria-label="Notificaciones" className={iconButton}>
-            <BellIcon />
-          </button>
-
           <Link href="/mi-cuenta" aria-label="Mi cuenta" className={iconButton}>
             <UserIcon />
           </Link>
@@ -143,20 +117,6 @@ export default function TopBar() {
               </Link>
             </>
           )}
-          <Link
-            href="#"
-            onClick={() => setMenuOpen(false)}
-            className="min-h-[44px] px-3 flex items-center rounded-md text-[var(--ui-text-2,#2b2b2b)] hover:bg-[var(--ui-hover,#f5f3f0)]"
-          >
-            Blog
-          </Link>
-          <Link
-            href="#"
-            onClick={() => setMenuOpen(false)}
-            className="min-h-[44px] px-3 flex items-center rounded-md text-[var(--ui-text-2,#2b2b2b)] hover:bg-[var(--ui-hover,#f5f3f0)]"
-          >
-            Contacto
-          </Link>
         </nav>
       )}
     </header>

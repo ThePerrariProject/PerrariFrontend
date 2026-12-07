@@ -124,6 +124,7 @@ export default function DashboardModules() {
       category: "Ventas",
       icon: ShoppingCartIcon,
       path: "/ventas",
+      requiredPermission: "SALES:READ",
     },
     {
       id: "inventario",
@@ -131,6 +132,7 @@ export default function DashboardModules() {
       category: "Ventas",
       icon: CubeIcon,
       path: "/inventarios",
+      requiredPermission: "VEHICLES:READ",
     },
     {
       id: "clientes",
@@ -146,6 +148,7 @@ export default function DashboardModules() {
       category: "Administración",
       icon: UserIcon,
       path: "/personal",
+      requiredPermission: "USERS:READ",
     },
     {
       id: "auditorias",
@@ -153,6 +156,7 @@ export default function DashboardModules() {
       category: "Administración",
       icon: ShieldCheckIcon,
       path: "/auditorias",
+      requiredPermission: "AUDIT:READ",
     },
   ];
 
