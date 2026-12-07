@@ -4,11 +4,15 @@ import QuoteDetail from "../../_components/QuoteDetail";
 
 export const metadata: Metadata = { title: "Detalle de cotización | Perrari" };
 
-export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+async function QuoteContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  return <QuoteDetail id={id} />;
+}
+
+export default function Page({ params }: { params: Promise<{ id: string }> }) {
   return (
     <Suspense fallback={<p role="status">Cargando cotización…</p>}>
-      <QuoteDetail id={id} />
+      <QuoteContent params={params} />
     </Suspense>
   );
 }
