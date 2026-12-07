@@ -209,9 +209,41 @@ api.interceptors.response.use((status, url) => {
   const isAuthAttempt =
     url.includes("/api/auth/login") ||
     url.includes("/api/auth/2fa/verify") ||
-    url.includes("/api/auth/recovery");
+    url.includes("/api/auth/recovery") ||
+    url.includes("/api/auth/forgot-password") ||
+    url.includes("/api/auth/reset-password");
 
-  if (status === 401 && !isAuthAttempt) expireSession();
+  // 403 significa que la identidad es válida pero el permiso no lo es.
+  // Nunca debe terminar la sesión ni redirigir al login.
+  if (status === 403) return;
+
+  if (status === 401 && !isAuthAttempt) {
+    if (typeof window === "undefined") return;
+
+    const accessToken = localStorage.getItem("accessToken");
+
+    if (!accessToken || accessTokenExpired(accessToken)) {
+      expireSession();
+      return;
+    }
+
+    // Algunos endpoints pueden clasificar la falta de permiso como 401.
+    // Confirmar identidad con /api/auth/me antes de cerrar la sesión.
+    const baseUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:5009";
+
+    void fetch(`${baseUrl}/api/auth/me`, {
+      method: "GET",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+    }).then((response) => {
+      if (!response.ok) expireSession();
+    }).catch(() => {
+      // Fallas de red no deben cerrar una sesión todavía válida.
+    });
+  }
 });
 
 export type AuthSession = {
@@ -374,6 +406,23 @@ export async function login(email: string, password: string) {
   return response.data;
 }
 
+export type PasswordResetResponse = {
+  message?: string;
+};
+
+export async function forgotPassword(email: string) {
+  const response = await api.post<PasswordResetResponse>("/api/auth/forgot-password", { email });
+  return response.data;
+}
+
+export async function validatePasswordResetToken(token: string) {
+  await api.get<unknown>("/api/auth/reset-password/validate", { params: { token } });
+}
+
+export async function resetPassword(token: string, newPassword: string) {
+  await api.post<unknown>("/api/auth/reset-password", { token, newPassword });
+}
+
 export async function getMe() {
   const response = await api.get<AuthUser>("/api/auth/me");
   return response.data;
@@ -515,6 +564,13 @@ export async function getClientSales(id: string) {
   return response.data;
 }
 
+export function getAuthStatus(error: unknown) {
+  if (axios.isAxiosError(error)) {
+    return error.response?.status;
+  }
+  return undefined;
+}
+
 export function getAuthError(error: unknown) {
   if (axios.isAxiosError<AuthResponse>(error)) {
     return (
@@ -527,6 +583,20 @@ export function getAuthError(error: unknown) {
   }
 
   return "No se pudo conectar con el servidor.";
+}
+
+export function getAuthFieldErrors(error: unknown): Record<string, string> {
+  if (!axios.isAxiosError(error)) return {};
+
+  const data = error.response?.data;
+  const fields = data?.errors;
+  if (!fields) return {};
+
+  return Object.fromEntries(
+    Object.entries(fields)
+      .filter(([, messages]) => Array.isArray(messages) && messages.length > 0)
+      .map(([field, messages]) => [field, messages[0]]),
+  );
 }
 
 export function getSessionTokens(response: AuthResponse) {

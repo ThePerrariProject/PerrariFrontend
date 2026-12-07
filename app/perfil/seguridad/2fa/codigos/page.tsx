@@ -44,7 +44,7 @@ export default function CodigosPage() {
 
   function handleContinue() {
     sessionStorage.removeItem("recoveryCodes");
-    router.replace("/personal");
+    router.replace("/menu_modulos");
   }
 
   return (

@@ -1,5 +1,7 @@
+"use client";
+
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useRef, type ClipboardEvent, type KeyboardEvent, type ReactNode } from "react";
 
 export function AuthCard({
   title,
@@ -47,21 +49,69 @@ export function OtpBoxes({
   onChange?: (value: string) => void;
   disabled?: boolean;
 }) {
+  const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
+
+  function setDigit(index: number, digit: string) {
+    const digits = value.padEnd(6, " ").split("");
+    digits[index] = digit;
+
+    const normalized = digits.join("").replace(/ /g, "").slice(0, 6);
+    onChange?.(normalized);
+
+    if (digit && index < 5) {
+      inputRefs.current[index + 1]?.focus();
+      inputRefs.current[index + 1]?.select();
+    }
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>, index: number) {
+    if (event.key === "Backspace" && !value[index] && index > 0) {
+      event.preventDefault();
+      inputRefs.current[index - 1]?.focus();
+      setDigit(index - 1, "");
+    }
+
+    if (event.key === "ArrowLeft" && index > 0) {
+      event.preventDefault();
+      inputRefs.current[index - 1]?.focus();
+    }
+
+    if (event.key === "ArrowRight" && index < 5) {
+      event.preventDefault();
+      inputRefs.current[index + 1]?.focus();
+    }
+  }
+
+  function handlePaste(event: ClipboardEvent<HTMLInputElement>) {
+    event.preventDefault();
+    const pasted = event.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    if (!pasted) return;
+
+    onChange?.(pasted);
+    inputRefs.current[Math.min(pasted.length, 5)]?.focus();
+  }
+
   return (
     <div className="flex justify-between gap-2">
-      {[1, 2, 3, 4, 5, 6].map((n) => (
+      {[0, 1, 2, 3, 4, 5].map((index) => (
         <input
-          key={n}
+          key={index}
+          ref={(element) => {
+            inputRefs.current[index] = element;
+          }}
           type="text"
           inputMode="numeric"
+          autoComplete={index === 0 ? "one-time-code" : "off"}
           maxLength={1}
-          value={value[n - 1] ?? ""}
+          value={value[index] ?? ""}
           disabled={disabled}
+          onPaste={handlePaste}
+          onKeyDown={(event) => handleKeyDown(event, index)}
           onChange={(event) => {
             const digit = event.target.value.replace(/\D/g, "").slice(-1);
-            onChange?.(`${value.slice(0, n - 1)}${digit}${value.slice(n)}`.slice(0, 6));
+            setDigit(index, digit);
           }}
-          aria-label={`Dígito ${n}`}
+          aria-label={`Dígito ${index + 1}`}
           className="h-11 w-full min-w-0 rounded-[2px] border border-[#d9d9d9] bg-[#fafafa] text-center text-lg font-semibold text-[#111] outline-none focus:border-[#922f2f] focus:bg-white focus:ring-2 focus:ring-[#922f2f]/15"
         />
       ))}
