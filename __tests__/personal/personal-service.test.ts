@@ -24,6 +24,7 @@ const server = setupServer();
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 afterAll(() => server.close());
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- el cuerpo de cada peticion simulada cambia de forma segun la prueba
 type Llamada = { metodo: string; ruta: string; query: URLSearchParams; cuerpo: any };
 let llamadas: Llamada[] = [];
 
@@ -40,7 +41,7 @@ function servir(metodo: "get" | "post" | "put", ruta: string, estado = 200, cuer
   );
 }
 const veces = (metodo: string, ruta: string) => llamadas.filter((l) => l.metodo === metodo && l.ruta === ruta);
-const fallo = (promesa: Promise<unknown>) => promesa.catch((e) => e);
+const fallo = (promesa: Promise<unknown>) => promesa.catch((e) => e) as Promise<ServiceError>;
 
 // Datos ficticios.
 const detalle = (c: Record<string, unknown> = {}) => ({
