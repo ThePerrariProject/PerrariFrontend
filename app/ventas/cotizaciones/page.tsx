@@ -1,0 +1,1 @@
+import type { Metadata } from "next";import QuotesList from "../_components/QuotesList";export const metadata: Metadata={title:"Cotizaciones | Perrari"};export default function Page(){return<QuotesList/>}

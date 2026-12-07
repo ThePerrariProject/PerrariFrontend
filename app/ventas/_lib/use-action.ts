@@ -1,0 +1,3 @@
+"use client";
+import { useState } from "react";
+export function useAction(){const[busy,setBusy]=useState(false);const[error,setError]=useState<string|null>(null);const run=async<T>(task:()=>Promise<T>):Promise<T|null>=>{setBusy(true);setError(null);try{return await task()}catch(err){const msg=err instanceof Error?err.message:"No fue posible completar la operación.";setError(msg);return null}finally{setBusy(false)}};return{busy,error,setError,run}}
