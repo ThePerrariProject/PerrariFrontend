@@ -34,6 +34,19 @@ function servir(metodo: "get" | "post", ruta: string, estado = 200, cuerpo: unkn
   );
 }
 
+let llamadasMe = 0;
+
+// Confirmación de identidad que hace el cliente antes de cerrar la sesión ante un 401.
+function servirMe(estado: number | "red" = 200) {
+  server.use(
+    http.get("*/api/auth/me", () => {
+      llamadasMe += 1;
+      if (estado === "red") return HttpResponse.error();
+      return HttpResponse.json({ id: "usuario-1" }, { status: estado });
+    }),
+  );
+}
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(AHORA);
@@ -42,6 +55,8 @@ beforeEach(() => {
   reemplazar.mockClear();
   ultimaPeticion = null;
   totalPeticiones = 0;
+  llamadasMe = 0;
+  servirMe();
   vi.stubGlobal("location", { pathname: "/ventas", replace: reemplazar });
 });
 
@@ -106,14 +121,57 @@ describe("encabezado Authorization", () => {
 });
 
 describe("respuesta 401", () => {
-  it("cierra la sesión y manda al inicio de sesión", async () => {
-    window.localStorage.setItem("accessToken", tokenVigente);
+  const esperarConfirmacion = async () => {
+    await vi.waitFor(() => expect(llamadasMe).toBe(1));
+    await new Promise((resolver) => setTimeout(resolver, 30));
+  };
+
+  it("con el token vencido cierra la sesión y manda al inicio de sesión", async () => {
+    window.localStorage.setItem("accessToken", tokenVencido);
     window.localStorage.setItem("refreshToken", "refresco-ficticio");
     servir("get", "/api/ping", 401, { title: "No autorizado" });
     await expect(api.get("/api/ping")).rejects.toMatchObject({ response: { status: 401 } });
     expect(window.localStorage.getItem("accessToken")).toBeNull();
     expect(window.localStorage.getItem("refreshToken")).toBeNull();
     expect(reemplazar).toHaveBeenCalledWith("/");
+  });
+
+  it("sin token cierra la sesión y manda al inicio de sesión", async () => {
+    servir("get", "/api/ping", 401);
+    await expect(api.get("/api/ping")).rejects.toMatchObject({ response: { status: 401 } });
+    expect(reemplazar).toHaveBeenCalledWith("/");
+  });
+
+  it("con un token vigente confirma la identidad antes de cerrar la sesión: si la confirmación falla, la cierra", async () => {
+    window.localStorage.setItem("accessToken", tokenVigente);
+    window.localStorage.setItem("refreshToken", "refresco-ficticio");
+    servirMe(401);
+    servir("get", "/api/ping", 401, { title: "No autorizado" });
+    await expect(api.get("/api/ping")).rejects.toMatchObject({ response: { status: 401 } });
+    await vi.waitFor(() => expect(reemplazar).toHaveBeenCalledWith("/"));
+    expect(llamadasMe).toBe(1);
+    expect(window.localStorage.getItem("accessToken")).toBeNull();
+    expect(window.localStorage.getItem("refreshToken")).toBeNull();
+  });
+
+  it("con un token vigente conserva la sesión si la identidad se confirma", async () => {
+    window.localStorage.setItem("accessToken", tokenVigente);
+    servirMe(200);
+    servir("get", "/api/ping", 401);
+    await expect(api.get("/api/ping")).rejects.toMatchObject({ response: { status: 401 } });
+    await esperarConfirmacion();
+    expect(window.localStorage.getItem("accessToken")).toBe(tokenVigente);
+    expect(reemplazar).not.toHaveBeenCalled();
+  });
+
+  it("con un token vigente conserva la sesión si falla la red al confirmar la identidad", async () => {
+    window.localStorage.setItem("accessToken", tokenVigente);
+    servirMe("red");
+    servir("get", "/api/ping", 401);
+    await expect(api.get("/api/ping")).rejects.toMatchObject({ response: { status: 401 } });
+    await esperarConfirmacion();
+    expect(window.localStorage.getItem("accessToken")).toBe(tokenVigente);
+    expect(reemplazar).not.toHaveBeenCalled();
   });
 
   it("no intenta renovar el token: hace una sola petición", async () => {
@@ -131,7 +189,7 @@ describe("respuesta 401", () => {
     expect(reemplazar).not.toHaveBeenCalled();
   });
 
-  it.each(["/api/auth/login", "/api/auth/2fa/verify", "/api/auth/recovery"])(
+  it.each(["/api/auth/login", "/api/auth/2fa/verify", "/api/auth/recovery", "/api/auth/forgot-password", "/api/auth/reset-password"])(
     "un 401 en %s no cierra la sesión (es un intento de acceso fallido)",
     async (ruta) => {
       window.localStorage.setItem("accessToken", tokenVigente);
